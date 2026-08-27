@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { TerminalLine } from "@/lib/dashboardTerminalTypes";
 import { terminalLineColor } from "@/lib/parseInstallLogs";
+import { showNativeConfirm } from "@/lib/nativeDialog";
 
 const STORAGE_HEIGHT_KEY = "omnisync_terminal_height";
 const STORAGE_COLLAPSED_KEY = "omnisync_terminal_collapsed";
@@ -154,8 +155,10 @@ export function useDashboardTerminal() {
     if (!command || isSubmitting) return;
 
     if (!shellAckRef.current) {
-      const ok = window.confirm(
-        "Terminal commands run as your user with full shell access on this machine. Continue?"
+      const ok = await showNativeConfirm(
+        "Execute Shell Command?",
+        "Terminal commands run as your local user with full shell permissions in this workspace. Continue?",
+        "Run Command"
       );
       if (!ok) return;
       shellAckRef.current = true;

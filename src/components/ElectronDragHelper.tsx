@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 function isMacElectronClient() {
   if (typeof window === "undefined") return false;
@@ -10,19 +10,24 @@ function isMacElectronClient() {
   return /mac/i.test(platform) || ua.includes("macintosh");
 }
 
-/** macOS-only drag region for hiddenInset title bar — must not render on Windows. */
-export default function ElectronDragHelper() {
-  const [showDragBar, setShowDragBar] = useState(false);
+function isElectronClient() {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent.toLowerCase();
+  return ua.includes("electron");
+}
 
+/** Sets platform styling classes on <body> for native macOS chrome integration. */
+export default function ElectronDragHelper() {
   useEffect(() => {
-    if (!isMacElectronClient()) return;
+    if (!isElectronClient()) return;
     document.body.classList.add("electron-app");
-    setShowDragBar(true);
+    if (isMacElectronClient()) {
+      document.body.classList.add("electron-mac");
+    }
     return () => {
-      document.body.classList.remove("electron-app");
+      document.body.classList.remove("electron-app", "electron-mac");
     };
   }, []);
 
-  if (!showDragBar) return null;
-  return <div className="electron-drag-bar" />;
+  return null;
 }

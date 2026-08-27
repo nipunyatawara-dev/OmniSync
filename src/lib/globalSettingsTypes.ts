@@ -1,4 +1,5 @@
 export type AccentColor = "default" | "emerald" | "royal" | "sunset";
+export type ThemeMode = "system" | "dark" | "light";
 
 export interface GlobalSettings {
   gitUsername: string;
@@ -9,6 +10,7 @@ export interface GlobalSettings {
   terminalShell: string;
   showHiddenFiles: boolean;
   accentColor: AccentColor;
+  themeMode: ThemeMode;
 }
 
 /** Platform default for the dashboard terminal / runner shell preference. */
@@ -34,6 +36,7 @@ export const DEFAULT_GLOBAL_SETTINGS: GlobalSettings = {
   terminalShell: defaultTerminalShell(),
   showHiddenFiles: true,
   accentColor: "default",
+  themeMode: "system",
 };
 
 /** Resolved fetch interval in ms; 0 when disabled */

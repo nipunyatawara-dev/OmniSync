@@ -1,5 +1,5 @@
 /* eslint-disable */
-const { app, BrowserWindow, shell, ipcMain, dialog, nativeImage, session, safeStorage, utilityProcess, Menu } = require("electron");
+const { app, BrowserWindow, shell, ipcMain, dialog, nativeImage, session, safeStorage, utilityProcess, Menu, nativeTheme } = require("electron");
 const { spawn } = require("child_process");
 const http = require("http");
 const path = require("path");
@@ -294,6 +294,314 @@ function registerIpcHandlers() {
     await shell.openExternal(panes[pane] || panes["full-disk-access"]);
     return true;
   });
+
+  ipcMain.handle("reveal-in-finder", async (_event, targetPath) => {
+    if (!targetPath || typeof targetPath !== "string") return false;
+    try {
+      if (fs.existsSync(targetPath)) {
+        shell.showItemInFolder(targetPath);
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  });
+
+  ipcMain.handle("set-window-title", async (_event, title) => {
+    if (mainWindow && typeof title === "string") {
+      mainWindow.setTitle(title);
+      return true;
+    }
+    return false;
+  });
+
+  ipcMain.handle("get-system-theme", async () => {
+    return {
+      shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+      themeSource: nativeTheme.themeSource,
+    };
+  });
+
+  ipcMain.handle("show-message-box", async (_event, options) => {
+    if (!mainWindow) return { response: 0 };
+    return await dialog.showMessageBox(mainWindow, {
+      type: options.type || "info",
+      title: options.title || "OmniSync",
+      message: options.message || "",
+      detail: options.detail || "",
+      buttons: options.buttons || ["OK"],
+      defaultId: options.defaultId ?? 0,
+      cancelId: options.cancelId ?? (options.buttons ? options.buttons.length - 1 : 0),
+    });
+  });
+
+  ipcMain.handle("show-context-menu", async (_event, items) => {
+    if (!mainWindow || !Array.isArray(items)) return null;
+    return new Promise((resolve) => {
+      let resolved = false;
+      const buildMenu = (menuItems) =>
+        menuItems.map((item) => {
+          if (item.type === "separator") return { type: "separator" };
+          if (Array.isArray(item.submenu)) {
+            return {
+              label: item.label,
+              enabled: item.enabled !== false,
+              submenu: buildMenu(item.submenu),
+            };
+          }
+          return {
+            label: item.label,
+            enabled: item.enabled !== false,
+            click: () => {
+              if (!resolved) {
+                resolved = true;
+                resolve(item.id);
+              }
+            },
+          };
+        });
+
+      const menu = Menu.buildFromTemplate(buildMenu(items));
+      menu.popup({
+        window: mainWindow,
+        callback: () => {
+          setTimeout(() => {
+            if (!resolved) {
+              resolved = true;
+              resolve(null);
+            }
+          }, 150);
+        },
+      });
+    });
+  });
+
+  ipcMain.handle("update-dock-menu", async (_event, recentWorkspaces) => {
+    setupDockMenu(recentWorkspaces);
+    return true;
+  });
+}
+
+function setupDockMenu(recentWorkspaces = []) {
+  if (process.platform !== "darwin" || !app.dock) return;
+
+  const sendAction = (action, payload) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("menu-action", action, payload);
+    }
+  };
+
+  const recentItems =
+    Array.isArray(recentWorkspaces) && recentWorkspaces.length > 0
+      ? recentWorkspaces.slice(0, 5).map((ws) => ({
+          label: ws.name || path.basename(ws.workspacePath || ""),
+          click: () => sendAction("select-workspace", ws.id),
+        }))
+      : [{ label: "No Recent Workspaces", enabled: false }];
+
+  const dockTemplate = [
+    {
+      label: "New Workspace...",
+      click: () => sendAction("new-workspace"),
+    },
+    {
+      label: "Switch Workspace...",
+      click: () => sendAction("switch-workspace"),
+    },
+    { type: "separator" },
+    {
+      label: "Recent Workspaces",
+      submenu: recentItems,
+    },
+    { type: "separator" },
+    {
+      label: "Toggle Dev Server",
+      click: () => sendAction("toggle-runner"),
+    },
+  ];
+
+  const dockMenu = Menu.buildFromTemplate(dockTemplate);
+  app.dock.setMenu(dockMenu);
+}
+
+function setupAppMenu() {
+  if (process.platform !== "darwin") {
+    Menu.setApplicationMenu(null);
+    return;
+  }
+
+  const sendAction = (action) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("menu-action", action);
+    }
+  };
+
+  const template = [
+    {
+      label: app.name,
+      submenu: [
+        { role: "about" },
+        { type: "separator" },
+        {
+          label: "Preferences...",
+          accelerator: "CmdOrCtrl+,",
+          click: () => sendAction("navigate-settings"),
+        },
+        { type: "separator" },
+        { role: "services" },
+        { type: "separator" },
+        { role: "hide" },
+        { role: "hideOthers" },
+        { role: "unhide" },
+        { type: "separator" },
+        { role: "quit" },
+      ],
+    },
+    {
+      label: "File",
+      submenu: [
+        {
+          label: "New Workspace...",
+          accelerator: "CmdOrCtrl+N",
+          click: () => sendAction("new-workspace"),
+        },
+        {
+          label: "Switch Workspace...",
+          accelerator: "CmdOrCtrl+O",
+          click: () => sendAction("switch-workspace"),
+        },
+        { type: "separator" },
+        {
+          label: "Close Tab",
+          accelerator: "CmdOrCtrl+W",
+          click: () => sendAction("close-active-tab"),
+        },
+        {
+          label: "Reveal Workspace in Finder",
+          accelerator: "CmdOrCtrl+Shift+O",
+          click: () => sendAction("reveal-workspace-finder"),
+        },
+      ],
+    },
+    {
+      label: "Edit",
+      submenu: [
+        { role: "undo" },
+        { role: "redo" },
+        { type: "separator" },
+        { role: "cut" },
+        { role: "copy" },
+        { role: "paste" },
+        { role: "selectAll" },
+      ],
+    },
+    {
+      label: "Repository",
+      submenu: [
+        {
+          label: "Sync with Upstream",
+          accelerator: "CmdOrCtrl+Shift+S",
+          click: () => sendAction("git-sync"),
+        },
+        {
+          label: "Fetch",
+          accelerator: "CmdOrCtrl+Shift+F",
+          click: () => sendAction("git-fetch"),
+        },
+        {
+          label: "Pull",
+          accelerator: "CmdOrCtrl+Shift+P",
+          click: () => sendAction("git-pull"),
+        },
+        {
+          label: "Push",
+          accelerator: "CmdOrCtrl+P",
+          click: () => sendAction("git-push"),
+        },
+        { type: "separator" },
+        {
+          label: "Toggle Dev Server",
+          accelerator: "CmdOrCtrl+Alt+R",
+          click: () => sendAction("toggle-runner"),
+        },
+        {
+          label: "Launch in Browser",
+          accelerator: "CmdOrCtrl+B",
+          click: () => sendAction("launch-browser"),
+        },
+      ],
+    },
+    {
+      label: "View",
+      submenu: [
+        {
+          label: "Workspace",
+          accelerator: "CmdOrCtrl+1",
+          click: () => sendAction("tab-workspace"),
+        },
+        {
+          label: "Git Sync",
+          accelerator: "CmdOrCtrl+2",
+          click: () => sendAction("tab-git"),
+        },
+        {
+          label: "Diagnostics",
+          accelerator: "CmdOrCtrl+3",
+          click: () => sendAction("tab-diagnostics"),
+        },
+        {
+          label: "Timeline",
+          accelerator: "CmdOrCtrl+4",
+          click: () => sendAction("tab-timeline"),
+        },
+        {
+          label: "Settings",
+          accelerator: "CmdOrCtrl+5",
+          click: () => sendAction("tab-settings"),
+        },
+        { type: "separator" },
+        {
+          label: "Toggle Terminal",
+          accelerator: "Ctrl+`",
+          click: () => sendAction("toggle-terminal"),
+        },
+        {
+          label: "Refresh Workspace Files",
+          accelerator: "CmdOrCtrl+Shift+R",
+          click: () => sendAction("refresh-files"),
+        },
+        { type: "separator" },
+        { role: "togglefullscreen" },
+        { role: "toggleDevTools" },
+      ],
+    },
+    {
+      role: "window",
+      submenu: [
+        { role: "minimize" },
+        { role: "zoom" },
+        { type: "separator" },
+        { role: "front" },
+      ],
+    },
+    {
+      role: "help",
+      submenu: [
+        {
+          label: "OmniSync Guided Tour",
+          click: () => sendAction("open-guide-tour"),
+        },
+        {
+          label: "GitHub Repository",
+          click: () => shell.openExternal("https://github.com/nipunyatawara-dev/OmniSync"),
+        },
+      ],
+    },
+  ];
+
+  const menu = Menu.buildFromTemplate(template);
+  Menu.setApplicationMenu(menu);
 }
 
 function createWindow() {
@@ -331,10 +639,18 @@ function createWindow() {
     minWidth: 1000,
     minHeight: 700,
     ...(iconPath ? { icon: iconPath } : {}),
-    ...(process.platform === "darwin" ? { titleBarStyle: "hiddenInset" } : {}),
+    ...(process.platform === "darwin"
+      ? {
+          titleBarStyle: "hiddenInset",
+          trafficLightPosition: { x: 16, y: 16 },
+          vibrancy: "under-window",
+          visualEffectState: "active",
+        }
+      : {
+          backgroundColor: "#0d1117",
+        }),
     // Windows/Linux: hide the default File/Edit/View/Window menu bar.
     autoHideMenuBar: process.platform !== "darwin",
-    backgroundColor: "#0d1117",
     show: false, // Don't show until ready-to-show
     webPreferences: {
       nodeIntegration: false,
@@ -343,9 +659,16 @@ function createWindow() {
     },
   });
 
-  if (process.platform !== "darwin") {
-    Menu.setApplicationMenu(null);
-  }
+  setupAppMenu();
+  setupDockMenu();
+
+  nativeTheme.on("updated", () => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("system-theme-updated", {
+        shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
+      });
+    }
+  });
 
   // Set Dock icon on macOS
   if (process.platform === "darwin" && iconPath) {

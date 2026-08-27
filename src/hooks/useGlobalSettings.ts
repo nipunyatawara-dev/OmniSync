@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { applyAccentTheme } from "@/lib/accentTheme";
-import type { AccentColor, GlobalSettings } from "@/lib/globalSettingsTypes";
+import { applyAccentTheme, applyThemeMode } from "@/lib/accentTheme";
+import type { AccentColor, GlobalSettings, ThemeMode } from "@/lib/globalSettingsTypes";
 import { DEFAULT_GLOBAL_SETTINGS } from "@/lib/globalSettingsTypes";
 import {
   readGlobalSettingsFromLocalStorage,
@@ -26,6 +26,7 @@ export function useGlobalSettings() {
           setSettings(merged);
           syncGlobalSettingsToLocalStorage(merged);
           applyAccentTheme((merged.accentColor || "default") as AccentColor);
+          applyThemeMode((merged.themeMode || "system") as ThemeMode);
           return;
         }
       }
@@ -36,6 +37,7 @@ export function useGlobalSettings() {
     const cached = readGlobalSettingsFromLocalStorage();
     setSettings(cached);
     applyAccentTheme((cached.accentColor || "default") as AccentColor);
+    applyThemeMode((cached.themeMode || "system") as ThemeMode);
   }, []);
 
   useEffect(() => {
@@ -46,6 +48,9 @@ export function useGlobalSettings() {
     setSettings((prev) => ({ ...prev, [key]: value }));
     if (key === "accentColor") {
       applyAccentTheme(value as AccentColor);
+    }
+    if (key === "themeMode") {
+      applyThemeMode(value as ThemeMode);
     }
   }, []);
 
@@ -70,6 +75,7 @@ export function useGlobalSettings() {
       setSettings(saved);
       syncGlobalSettingsToLocalStorage(saved);
       applyAccentTheme((saved.accentColor || "default") as AccentColor);
+      applyThemeMode((saved.themeMode || "system") as ThemeMode);
       setMessage({ type: "success", text: "Global settings saved successfully." });
       return true;
     } catch {

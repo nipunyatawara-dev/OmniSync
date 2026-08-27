@@ -74,7 +74,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const { type, port, ide, workspacePath } = await request.json();
+    const { type, port, ide, workspacePath, file } = await request.json();
     const requested =
       typeof workspacePath === "string" ? workspacePath : undefined;
     const resolved = await resolveWorkspaceCwd(requested);
@@ -82,9 +82,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: resolved.error }, { status: resolved.status });
     }
     const cwd = resolved.cwd;
+    const target = typeof file === "string" && file ? path.join(cwd, file) : cwd;
 
     if (type === "folder") {
-      await openPath(cwd);
+      await openPath(target);
       return NextResponse.json({ success: true });
     }
 
@@ -92,7 +93,7 @@ export async function POST(request: Request) {
       if (!ide || typeof ide !== "string") {
         return NextResponse.json({ error: "IDE parameter missing" }, { status: 400 });
       }
-      const launched = await launchIde(ide as IdeSlug, cwd);
+      const launched = await launchIde(ide as IdeSlug, target);
       return NextResponse.json({ success: true, launched });
     }
 

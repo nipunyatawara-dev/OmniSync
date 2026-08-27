@@ -434,6 +434,21 @@ export default function TimelineView({
                       {dateCommits.map((c) => (
                         <div
                           key={c.hash}
+                          onContextMenu={async (e) => {
+                            e.preventDefault();
+                            if (!window.electron?.showContextMenu) return;
+                            const action = await window.electron.showContextMenu([
+                              { id: "copy-hash", label: `Copy Hash (${c.hash.slice(0, 7)})` },
+                              { id: "copy-subject", label: "Copy Commit Message" },
+                              { type: "separator" },
+                              { id: "copy-author", label: `Author: ${c.author}`, enabled: false },
+                            ]);
+                            if (action === "copy-hash") {
+                              void navigator.clipboard?.writeText(c.hash);
+                            } else if (action === "copy-subject") {
+                              void navigator.clipboard?.writeText(c.subject);
+                            }
+                          }}
                           style={{
                             border: "1px solid var(--color-border-default)",
                             borderRadius: "6px",
@@ -442,6 +457,7 @@ export default function TimelineView({
                             display: "flex",
                             flexDirection: "column",
                             gap: "6px",
+                            cursor: "context-menu",
                           }}
                         >
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>

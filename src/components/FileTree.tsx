@@ -127,14 +127,132 @@ export default function FileTree({
     [onSelectFile, toggleExpand]
   );
 
+  const focusRowByIndex = useCallback(
+    (targetIndex: number) => {
+      if (targetIndex < 0 || targetIndex >= rows.length) return;
+      virtualizer.scrollToIndex(targetIndex);
+      requestAnimationFrame(() => {
+        const el = parentRef.current?.querySelector<HTMLElement>(`[data-row-index="${targetIndex}"]`);
+        el?.focus();
+      });
+    },
+    [rows.length, virtualizer]
+  );
+
   const handleRowKeyDown = useCallback(
-    (e: React.KeyboardEvent, node: FileNode) => {
+    (e: React.KeyboardEvent, node: FileNode, rowIndex: number, level: number) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         handleRowClick(node);
+        return;
+      }
+
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        if (rowIndex < rows.length - 1) {
+          focusRowByIndex(rowIndex + 1);
+        }
+        return;
+      }
+
+      if (e.key === "ArrowUp") {
+        e.preventDefault();
+        if (rowIndex > 0) {
+          focusRowByIndex(rowIndex - 1);
+        }
+        return;
+      }
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (node.isDirectory) {
+          const isOpen = expanded.has(node.relativePath);
+          if (!isOpen) {
+            void toggleExpand(node);
+          } else if (rowIndex < rows.length - 1 && rows[rowIndex + 1].level > level) {
+            focusRowByIndex(rowIndex + 1);
+          }
+        }
+        return;
+      }
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (node.isDirectory && expanded.has(node.relativePath)) {
+          void toggleExpand(node);
+        } else if (level > 0) {
+          // Find parent row with level = level - 1
+          for (let i = rowIndex - 1; i >= 0; i--) {
+            if (rows[i].level === level - 1) {
+              focusRowByIndex(i);
+              break;
+            }
+          }
+        }
+        return;
       }
     },
-    [handleRowClick]
+    [expanded, handleRowClick, rows, toggleExpand, focusRowByIndex]
+  );
+
+  const handleContextMenu = useCallback(
+    async (e: React.MouseEvent, node: FileNode) => {
+      e.preventDefault();
+      if (!window.electron?.showContextMenu) return;
+
+      const items = node.isDirectory
+        ? [
+            { id: "toggle", label: expanded.has(node.relativePath) ? "Collapse Folder" : "Expand Folder" },
+            { type: "separator" as const },
+            { id: "reveal", label: "Reveal in Finder" },
+            { id: "copy-rel-path", label: "Copy Relative Path" },
+            { type: "separator" as const },
+            { id: "open-vscode", label: "Open in VS Code" },
+            { id: "open-cursor", label: "Open in Cursor" },
+          ]
+        : [
+            { id: "open", label: "Open in Editor" },
+            { type: "separator" as const },
+            { id: "reveal", label: "Reveal in Finder" },
+            { id: "copy-rel-path", label: "Copy Relative Path" },
+            { type: "separator" as const },
+            { id: "open-vscode", label: "Open with VS Code" },
+            { id: "open-cursor", label: "Open with Cursor" },
+            { id: "open-xcode", label: "Open with Xcode" },
+          ];
+
+      const action = await window.electron.showContextMenu(items);
+      if (!action) return;
+
+      if (action === "open") {
+        onSelectFile(node.relativePath);
+      } else if (action === "toggle") {
+        void toggleExpand(node);
+      } else if (action === "reveal") {
+        void window.electron.revealInFinder?.(node.relativePath);
+      } else if (action === "copy-rel-path") {
+        void navigator.clipboard?.writeText(node.relativePath);
+      } else if (action === "open-vscode") {
+        void fetch("/api/workspace/launch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "ide", ide: "vscode", file: node.relativePath }),
+        });
+      } else if (action === "open-cursor") {
+        void fetch("/api/workspace/launch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "ide", ide: "codex", file: node.relativePath }),
+        });
+      } else if (action === "open-xcode") {
+        void fetch("/api/workspace/launch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ type: "xcode", file: node.relativePath }),
+        });
+      }
+    },
+    [expanded, onSelectFile, toggleExpand]
   );
 
   return (
@@ -153,12 +271,14 @@ export default function FileTree({
           return (
             <div
               key={node.relativePath}
+              data-row-index={virtualRow.index}
               role="treeitem"
               aria-expanded={node.isDirectory ? isOpen : undefined}
               aria-selected={isSelected}
               tabIndex={0}
               onClick={() => handleRowClick(node)}
-              onKeyDown={(e) => handleRowKeyDown(e, node)}
+              onContextMenu={(e) => handleContextMenu(e, node)}
+              onKeyDown={(e) => handleRowKeyDown(e, node, virtualRow.index, level)}
               style={{
                 position: "absolute",
                 top: 0,

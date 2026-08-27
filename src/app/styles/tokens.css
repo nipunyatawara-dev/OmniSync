@@ -23,25 +23,27 @@
   --color-background: var(--color-bg-default);
   --color-on-surface-variant: var(--color-fg-muted);
 
-  --font-headline-sm: "Geist", sans-serif;
-  --font-body-lg: "Geist", sans-serif;
-  --font-headline-lg: "Geist", sans-serif;
-  --font-label-mono: "JetBrains Mono", monospace;
-  --font-button-text: "Geist", sans-serif;
-  --font-body-md: "Geist", sans-serif;
-  --font-headline-md: "Geist", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --font-headline-sm: var(--font-sans);
+  --font-body-lg: var(--font-sans);
+  --font-headline-lg: var(--font-sans);
+  --font-label-mono: var(--font-mono);
+  --font-button-text: var(--font-sans);
+  --font-body-md: var(--font-sans);
+  --font-headline-md: var(--font-sans);
 
-  --text-headline-sm: 20px;
-  --text-headline-sm--line-height: 1.4;
-  --text-headline-sm--font-weight: 500;
+  --text-headline-sm: 18px;
+  --text-headline-sm--line-height: 1.35;
+  --text-headline-sm--font-weight: 600;
   
-  --text-body-lg: 16px;
-  --text-body-lg--line-height: 1.5;
+  --text-body-lg: 14px;
+  --text-body-lg--line-height: 1.45;
   --text-body-lg--font-weight: 400;
 
-  --text-headline-lg: 32px;
-  --text-headline-lg--line-height: 1.25;
-  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 1.2;
+  --text-headline-lg--letter-spacing: -0.015em;
   --text-headline-lg--font-weight: 600;
 
   --text-label-mono: 12px;
@@ -49,15 +51,15 @@
   --text-label-mono--letter-spacing: 0.01em;
   --text-label-mono--font-weight: 400;
 
-  --text-button-text: 14px;
+  --text-button-text: 13px;
   --text-button-text--line-height: 1.2;
   --text-button-text--font-weight: 500;
 
-  --text-body-md: 14px;
-  --text-body-md--line-height: 1.5;
+  --text-body-md: 13px;
+  --text-body-md--line-height: 1.45;
   --text-body-md--font-weight: 400;
 
-  --text-headline-md: 24px;
+  --text-headline-md: 20px;
   --text-headline-md--line-height: 1.3;
   --text-headline-md--font-weight: 600;
 
@@ -172,8 +174,8 @@
   --color-btn-primary-border: rgba(27, 31, 36, 0.15);
   --color-btn-primary-hover-bg: #2c974b;
   
-  --color-header-bg: #24292f;
-  --color-header-text: #ffffff;
+  --color-header-bg: #f6f8fa;
+  --color-header-text: #24292f;
   
   --color-diff-added-bg: #e6ffec;
   --color-diff-added-line: #2da44f;
@@ -202,14 +204,21 @@ input, select, textarea, button {
   font-size: inherit;
 }
 
-/* Scrollbars - hidden globally, scroll still works */
-* {
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+/* Scrollbars - allow macOS native overlay scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
 }
 
-*::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-default);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-border-active);
 }

@@ -134,6 +134,73 @@ export default function GlobalSettingsView({
           </label>
         </div>
 
+        <div className="card" style={cardStyle}>
+          <h3 style={sectionTitleStyle}>Appearance</h3>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            <label style={labelStyle} htmlFor="theme-mode">
+              Interface Theme
+            </label>
+            <select
+              id="theme-mode"
+              className="form-control"
+              value={settings.themeMode || "system"}
+              onChange={(e) => onUpdate("themeMode", e.target.value as "system" | "dark" | "light")}
+            >
+              <option value="system">System (Follows macOS appearance)</option>
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+            </select>
+            <span style={hintStyle}>
+              Automatically adapts to macOS Dark/Light Mode when set to System.
+            </span>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <label style={labelStyle}>
+              Accent Color
+            </label>
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              {(
+                [
+                  { id: "default", label: "Default Blue", color: "#58a6ff" },
+                  { id: "emerald", label: "Emerald", color: "#3fb950" },
+                  { id: "royal", label: "Royal Purple", color: "#a371f7" },
+                  { id: "sunset", label: "Sunset", color: "#f0883e" },
+                ] as const
+              ).map((preset) => {
+                const isSelected = (settings.accentColor || "default") === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => onUpdate("accentColor", preset.id)}
+                    className="btn btn-sm"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      borderColor: isSelected ? "var(--color-accent-fg)" : undefined,
+                      backgroundColor: isSelected ? "var(--color-accent-bg)" : undefined,
+                      color: isSelected ? "var(--color-accent-fg)" : undefined,
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: "10px",
+                        height: "10px",
+                        borderRadius: "50%",
+                        backgroundColor: preset.color,
+                      }}
+                    />
+                    {preset.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
         <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button type="button" className="btn btn-primary" disabled={isSaving} onClick={onSave}>
             {isSaving ? "Saving…" : "Save General Settings"}

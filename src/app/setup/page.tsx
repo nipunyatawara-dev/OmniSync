@@ -13,6 +13,8 @@ import ProfileSelectionStep from "@/components/setup/ProfileSelectionStep";
 import RepoSelectionStep from "@/components/setup/RepoSelectionStep";
 import type { DiagnosticScanResult, GithubUserDetail, UIRepository } from "@/components/setup/types";
 import { useGithubOAuth } from "@/hooks/useGithubOAuth";
+import { useFolderDrop } from "@/hooks/useFolderDrop";
+import { showNativeAlert } from "@/lib/nativeDialog";
 import {
   isLocalOnlyMode,
   markLocalOnlyMode,
@@ -37,6 +39,15 @@ export default function SetupPage() {
   const [githubUserDetail, setGithubUserDetail] = useState<GithubUserDetail | null>(null);
   const [isPatValidating, setIsPatValidating] = useState(false);
   const [manualPath, setManualPath] = useState("");
+
+  const handleFolderDrop = useCallback((droppedPath: string) => {
+    setManualPath(droppedPath);
+    setStep("repo-selection");
+  }, []);
+
+  const { isDragging, dragHandlers } = useFolderDrop({
+    onDropFolder: handleFolderDrop,
+  });
 
   const handleOAuthSuccess = useCallback(async (data: { username: string; avatarUrl?: string }) => {
     setGitUsername(data.username);
@@ -97,6 +108,14 @@ export default function SetupPage() {
       terminalEndRef.current.scrollIntoView({ behavior: "smooth" });
     }
   }, [cloneLogs]);
+
+  useEffect(() => {
+    const title = "OmniSync — Workspace Launcher";
+    document.title = title;
+    if (typeof window !== "undefined" && window.electron?.setWindowTitle) {
+      window.electron.setWindowTitle(title);
+    }
+  }, []);
 
   useEffect(() => {
     fetch("/api/system/paths")
@@ -327,6 +346,12 @@ export default function SetupPage() {
       const profiles = data.profiles || [];
       setProfilesList(profiles);
 
+      if (window.electron?.updateDockMenu && Array.isArray(profiles)) {
+        void window.electron.updateDockMenu(
+          profiles.map((p: UserProfile) => ({ id: p.id, name: p.name, workspacePath: p.workspacePath }))
+        );
+      }
+
       const profileWithToken = profiles.find((p: UserProfile) => p.hasGitToken);
       if (profileWithToken || data.githubConnected) {
         setGithubConnected(true);
@@ -380,7 +405,7 @@ export default function SetupPage() {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
     } else if (params.get("oauth_error")) {
-      alert(`GitHub Authentication Failed: ${params.get("oauth_error")}`);
+      void showNativeAlert("GitHub Authentication Failed", params.get("oauth_error") || undefined, "error");
       window.history.replaceState({}, document.title, window.location.pathname);
     }
   }, []);
@@ -391,7 +416,7 @@ export default function SetupPage() {
     const token = gitToken.trim();
 
     if (!username) {
-      alert("Please enter a GitHub username");
+      void showNativeAlert("Username Required", "Please enter a GitHub username to continue.", "warning");
       return;
     }
 
@@ -405,7 +430,7 @@ export default function SetupPage() {
         });
         const data = await res.json();
         if (!res.ok || !data.valid) {
-          alert(data.error || "Invalid GitHub token. Check the token and try again.");
+          void showNativeAlert("Invalid GitHub Token", data.error || "Check the token and try again.", "error");
           return;
         }
         setGitUsername(data.login || username);
@@ -420,7 +445,7 @@ export default function SetupPage() {
           login: data.login || username,
         });
       } catch {
-        alert("Failed to validate GitHub token. Check your connection and try again.");
+        void showNativeAlert("Validation Error", "Failed to validate GitHub token. Check your connection and try again.", "error");
         return;
       } finally {
         setIsPatValidating(false);
@@ -448,11 +473,11 @@ export default function SetupPage() {
         markWorkspaceReady();
         router.push("/");
       } else {
-        alert(`Error selecting workspace: ${data.error}`);
+        void showNativeAlert("Error Selecting Workspace", data.error, "error");
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      alert(`Error selecting workspace: ${msg}`);
+      void showNativeAlert("Error Selecting Workspace", msg, "error");
     }
   };
 
@@ -539,7 +564,36 @@ export default function SetupPage() {
   }
 
   return (
-    <div className="flex flex-col md:flex-row w-full h-screen overflow-hidden bg-surface text-on-surface">
+    <div
+      className="flex flex-col md:flex-row w-full h-screen overflow-hidden bg-surface text-on-surface"
+      {...dragHandlers}
+    >
+      {isDragging && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundColor: "rgba(9, 105, 218, 0.15)",
+            border: "3px dashed var(--color-accent-fg)",
+            borderRadius: "8px",
+            zIndex: 9999,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+            backdropFilter: "blur(6px)",
+            gap: "12px",
+          }}
+        >
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--color-accent-fg)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
+          </svg>
+          <div style={{ fontSize: "16px", fontWeight: 600, color: "var(--color-accent-fg)" }}>
+            Drop folder to open in OmniSync
+          </div>
+        </div>
+      )}
       {step === "login" ? (
         <LoginStep
           gitUsername={gitUsername}
@@ -566,19 +620,8 @@ export default function SetupPage() {
         />
       ) : (
         <div className="w-full flex-1 bg-background flex flex-col overflow-hidden">
-          <div style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            padding: "16px 24px",
-            borderBottom: "1px solid var(--color-border-default)",
-            backgroundColor: "var(--color-bg-subtle)",
-            width: "100%",
-            zIndex: 10,
-            flexShrink: 0,
-          }}>
+          <div className="setup-header">
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <img src="/icon.png" alt="Logo" style={{ height: "20px", width: "20px", objectFit: "contain", borderRadius: "4px" }} />
               <span style={{ fontSize: "14px", fontWeight: "600", color: "var(--color-fg-default)" }}>OmniSync Workspace Launcher</span>
             </div>
 

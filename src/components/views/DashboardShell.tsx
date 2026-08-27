@@ -135,7 +135,6 @@ export default function DashboardShell({
 
       <header className="header">
         <div className="header-brand">
-          <img src="/icon.png" alt="Logo" style={{ height: "20px", width: "20px", objectFit: "contain", borderRadius: "4px" }} />
           <span style={{ fontSize: "14px", fontWeight: "600" }}>
             {displayWorkspaceName(activeProfile?.name, activeProfile?.workspacePath)}
           </span>

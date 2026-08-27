@@ -167,6 +167,25 @@ export default function DashboardTerminal({
           <div
             ref={scrollRef}
             onScroll={onScroll}
+            onContextMenu={async (e) => {
+              e.preventDefault();
+              if (!window.electron?.showContextMenu) return;
+              const hasLines = lines.length > 0;
+              const action = await window.electron.showContextMenu([
+                { id: "copy-last", label: "Copy Last Output", enabled: Boolean(textFromLastCommand(lines)) },
+                { id: "copy-all", label: "Copy All Terminal Output", enabled: hasLines },
+                { type: "separator" },
+                { id: "clear", label: "Clear Terminal", enabled: hasLines },
+              ]);
+              if (action === "copy-last") {
+                void copyLastOutput();
+              } else if (action === "copy-all") {
+                const allText = lines.map((l) => l.text).join("\n");
+                void navigator.clipboard?.writeText(allText);
+              } else if (action === "clear") {
+                onClear();
+              }
+            }}
             style={{
               flex: 1,
               overflowY: "auto",

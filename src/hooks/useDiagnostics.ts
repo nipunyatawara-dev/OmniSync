@@ -5,6 +5,7 @@ import type { DependencyInstallModalState } from "@/components/DependencyInstall
 import type { DiagnosticDetails } from "@/types/dashboard";
 import type { ToastType } from "@/hooks/useNotifications";
 import { readDiagnosticsNdjsonStream } from "@/lib/diagnosticsStream";
+import { showNativeConfirm } from "@/lib/nativeDialog";
 
 export function useDiagnostics(
   showNotification: (message: string, type?: ToastType, duration?: number) => void,
@@ -156,8 +157,11 @@ export function useDiagnostics(
       : "user@localhost workspace";
     const commandLabel = maintenanceCommandLabel[action] || action;
 
-    const ok = window.confirm(
-      `Run “${commandLabel}”? This runs as your user with full shell access on this machine.`
+    const ok = await showNativeConfirm(
+      `Run “${commandLabel}”?`,
+      "This action runs in your local workspace shell environment with your user permissions.",
+      "Run Command",
+      action === "clean-modules"
     );
     if (!ok) return;
 

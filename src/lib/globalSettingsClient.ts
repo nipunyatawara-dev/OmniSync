@@ -1,4 +1,4 @@
-import type { AccentColor, GlobalSettings } from "@/lib/globalSettingsTypes";
+import type { AccentColor, GlobalSettings, ThemeMode } from "@/lib/globalSettingsTypes";
 import { DEFAULT_GLOBAL_SETTINGS, defaultTerminalShell } from "@/lib/globalSettingsTypes";
 
 function clientDefaultShell(): string {
@@ -22,6 +22,7 @@ export function syncGlobalSettingsToLocalStorage(settings: GlobalSettings) {
   );
   localStorage.setItem("omnisync_global_show_hidden", String(!!settings.showHiddenFiles));
   localStorage.setItem("omnisync_global_accent", settings.accentColor || "default");
+  localStorage.setItem("omnisync_global_theme_mode", settings.themeMode || "system");
 }
 
 export function readGlobalSettingsFromLocalStorage(): GlobalSettings {
@@ -35,5 +36,6 @@ export function readGlobalSettingsFromLocalStorage(): GlobalSettings {
     terminalShell: localStorage.getItem("omnisync_global_terminal_shell") || clientDefaultShell(),
     showHiddenFiles: localStorage.getItem("omnisync_global_show_hidden") !== "false",
     accentColor: (localStorage.getItem("omnisync_global_accent") || "default") as AccentColor,
+    themeMode: (localStorage.getItem("omnisync_global_theme_mode") || "system") as ThemeMode,
   };
 }

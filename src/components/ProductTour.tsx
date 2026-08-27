@@ -215,18 +215,6 @@ export default function ProductTour({
   const currentStep = TOUR_STEPS[stepIndex];
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const globalTourShown = localStorage.getItem("omnisync_global_tour_shown");
-      if (!globalTourShown) {
-        const timer = setTimeout(() => {
-          setIsActive(true);
-        }, 3200);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, []);
-
-  useEffect(() => {
     if (isOpenExternally) {
       setIsActive(true);
       setStepIndex(0);

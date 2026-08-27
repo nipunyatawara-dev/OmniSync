@@ -50,3 +50,24 @@ export function applyAccentTheme(accent: AccentColor) {
   root.style.setProperty("--color-btn-primary-hover-bg", preset.primaryHover);
   root.dataset.omnisyncAccent = accent;
 }
+
+export function applyThemeMode(mode: string = "system") {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+
+  let resolvedTheme = mode;
+  if (mode === "system") {
+    if (typeof window !== "undefined" && window.matchMedia) {
+      const isDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      resolvedTheme = isDark ? "dark" : "light";
+    } else {
+      resolvedTheme = "dark";
+    }
+  }
+
+  if (resolvedTheme === "light") {
+    root.setAttribute("data-theme", "light");
+  } else {
+    root.removeAttribute("data-theme");
+  }
+}

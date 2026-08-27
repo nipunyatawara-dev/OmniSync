@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { ConflictBlock } from "@/lib/git";
 import Tooltip from "@/components/Tooltip";
 import Loader from "@/components/Loader";
+import { showNativeAlert, showNativeConfirm } from "@/lib/nativeDialog";
 
 interface ConflictResolverProps {
   relativeFile: string;
@@ -114,9 +115,12 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
   const handleSaveResolution = async () => {
     const pendingBlocks = Object.values(resolutions).filter((r) => r === "pending");
     if (pendingBlocks.length > 0) {
-      if (!confirm("Some conflicts are not resolved yet (retaining git markers). Save anyway?")) {
-        return;
-      }
+      const ok = await showNativeConfirm(
+        "Unresolved Conflicts Remaining",
+        "Some conflicts have not been selected yet and will retain raw Git conflict markers. Save and stage anyway?",
+        "Save Anyway"
+      );
+      if (!ok) return;
     }
 
     try {
@@ -141,11 +145,11 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
         body: JSON.stringify({ action: "stage-file", file: relativeFile }),
       });
 
-      alert("Conflicts resolved, saved, and staged successfully.");
+      void showNativeAlert("Conflicts Resolved", "The file was saved and staged successfully.", "info");
       onResolved();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
-      alert(`Error saving: ${msg}`);
+      void showNativeAlert("Error Saving Resolution", msg, "error");
     }
   };
 

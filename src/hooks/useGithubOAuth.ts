@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { BUNDLED_GITHUB_OAUTH_CLIENT_ID } from "@/lib/githubOAuthConstants";
+import { showNativeAlert } from "@/lib/nativeDialog";
 
 export type OAuthState = "idle" | "authorizing" | "success";
 
@@ -102,8 +103,10 @@ export function useGithubOAuth({ onAuthSuccess }: UseGithubOAuthOptions) {
           active = false;
           setOauthState("idle");
           setIsOAuthModalOpen(false);
-          alert(
-            `Authentication error: ${typeof data.error === "string" ? data.error : "Unknown error"}`
+          void showNativeAlert(
+            "Authentication Error",
+            typeof data.error === "string" ? data.error : "Unknown error occurred during GitHub authorization.",
+            "error"
           );
         } else {
           setTimeout(checkStatus, intervalSeconds * 1000);
@@ -143,7 +146,11 @@ export function useGithubOAuth({ onAuthSuccess }: UseGithubOAuthOptions) {
     } catch (err: unknown) {
       setOauthState("idle");
       setIsOAuthModalOpen(false);
-      alert(`Failed to start GitHub Device Flow: ${err instanceof Error ? err.message : String(err)}`);
+      void showNativeAlert(
+        "GitHub Device Flow Failed",
+        err instanceof Error ? err.message : String(err),
+        "error"
+      );
     }
   }, [startDevicePoll]);
 

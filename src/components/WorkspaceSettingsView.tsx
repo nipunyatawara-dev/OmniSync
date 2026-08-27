@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { UserProfile } from "@/lib/profiles";
+import { showNativeAlert, showNativeConfirm } from "@/lib/nativeDialog";
 
 interface WorkspaceSettingsViewProps {
   profile: UserProfile;
@@ -367,8 +368,11 @@ export default function WorkspaceSettingsView({
   };
 
   const handleDeleteWorkspace = async () => {
-    const confirmed = confirm(
-      "Delete this workspace from OmniSync? Your files on disk and GitHub connection are kept."
+    const confirmed = await showNativeConfirm(
+      "Remove Workspace from OmniSync?",
+      "Your files on disk and GitHub repositories will not be deleted, but this workspace configuration will be removed from OmniSync.",
+      "Remove Workspace",
+      true
     );
     if (!confirmed) return;
 
@@ -384,7 +388,7 @@ export default function WorkspaceSettingsView({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        alert(data.error || "Error deleting workspace connection.");
+        void showNativeAlert("Error Removing Workspace", data.error || "Failed to remove workspace connection.", "error");
         return;
       }
 
@@ -402,7 +406,7 @@ export default function WorkspaceSettingsView({
       setMessage({ type: "success", text: "Workspace removed from OmniSync." });
     } catch (e) {
       console.error(e);
-      alert("Error deleting workspace connection.");
+      void showNativeAlert("Error Removing Workspace", "An unexpected error occurred while removing the workspace.", "error");
     } finally {
       setIsDeleting(false);
     }
