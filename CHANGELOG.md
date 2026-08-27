@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5b
+
+### Added
+- **Native macOS Application Menu**: Full system menu hierarchy (`OmniSync`, `File`, `Edit`, `Repository`, `View`, `Window`, `Help`) with standard macOS shortcuts (`⌘,`, `⌘1`–`⌘5`, `⌘N`, `⌘O`, `⌘W`, `⌘⇧F`, `⌘⇧P`, `⌘P`, `⌥⌘R`, `⌘B`, `⌃\``, `⌘⇧O`).
+- **macOS Secondary-Click Context Menus**: Native AppKit context menus across the application:
+  - **File Tree**: *Open in Editor*, *Reveal in Finder*, *Copy Relative Path*, *Open with VS Code / Cursor / Xcode*.
+  - **Timeline Commits**: *Copy Commit Hash*, *Copy Commit Message*, author details.
+  - **Dashboard Terminal**: *Copy Last Output*, *Copy All Output*, *Clear Terminal*.
+- **Finder Drag-and-Drop Integration**: Drag any repository folder from macOS Finder directly into OmniSync to auto-fill, scan, or switch active workspaces.
+- **macOS Dock Menu**: Quick actions from the Dock icon (*New Workspace...*, *Switch Workspace...*, *Toggle Dev Server*, and dynamic *Recent Workspaces* submenu).
+- **macOS Dynamic Theme Synchronization**: Automatic detection and real-time synchronization with macOS Dark and Light mode (`nativeTheme.on("updated")`).
+- **Appearance Settings**: Interface Theme selector (`System (Follows macOS)`, `Dark`, `Light`) and accent color picker with instant live preview.
+- **Native Window-Attached Sheet Dialogs**: Replaced all unstyled `window.alert()` / `window.confirm()` calls with native macOS sheets attached directly to the window chrome.
+- **macOS Outline View Keyboard Navigation**: Arrow keys (`↑`, `↓`, `→` expand/step into, `←` collapse/step out) and `Enter`/`Space` in the virtualized file tree.
+- **Dynamic AppKit Window Titles**: Dynamic window titles reflecting the active workspace and checked-out Git branch (`OmniSync — <WorkspaceName> (<Branch>)`).
+- **Liquid Glass Vibrancy**: Native macOS `vibrancy: "under-window"` with translucent blurred materials (`backdrop-filter: blur(24px)`) across header, sidebar, and container frames.
+
+### Changed
+- **Apple San Francisco Typography**: Prioritized Apple's native San Francisco font stack (`-apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display"`) and SF Mono across all views, aligned to macOS desktop baseline sizing (13px body text).
+- **Refined Light Mode Palette**: Light mode color tokens re-architected for macOS design parity with `#f6f8fa` header and high-contrast surfaces.
+- **Restored Native Overlay Scrollbars**: Removed artificial global scrollbar suppression in favor of macOS auto-hiding overlay scrollbars.
+- **Unified 48px Header Chrome**: Merged custom titlebar drag regions into a single 48px header with 100px leading clearance for traffic light controls.
+- **Instant Launch**: Removed artificial splash screen delay and configured Product Tour for on-demand launch.
+
+### Fixed
+- Header text colliding with macOS window traffic light controls.
+- In-app browser alerts locking the main thread during destructive actions.
+
 ## 0.4b
 
 ### Added
