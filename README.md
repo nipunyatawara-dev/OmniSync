@@ -12,7 +12,22 @@
 
 ### Get started
 
-* [Latest release](https://github.com/nipunyatawara-dev/Omnisync/releases/latest)
+#### Homebrew (macOS)
+
+```bash
+brew install --cask nipunyatawara-dev/tap/omnisync
+```
+
+Or:
+
+```bash
+brew tap nipunyatawara-dev/tap
+brew install --cask omnisync
+```
+
+#### Manual download
+
+* [Latest release (DMG / EXE)](https://github.com/nipunyatawara-dev/Omnisync/releases/latest)
 * [Clone & run from source](#development)
 
 ---
