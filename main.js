@@ -224,7 +224,23 @@ function registerIpcHandlers() {
   if (ipcHandlersRegistered) return;
   ipcHandlersRegistered = true;
 
-  ipcMain.handle("select-directory", async () => {
+  // Helper to validate that IPC messages only come from our trusted Next.js server
+  const isTrustedSender = (event) => {
+    try {
+      if (event.senderFrame && event.senderFrame.url) {
+        return new URL(event.senderFrame.url).origin === SERVER_URL;
+      }
+      if (event.sender && event.sender.getURL) {
+        return new URL(event.sender.getURL()).origin === SERVER_URL;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  };
+
+  ipcMain.handle("select-directory", async (event) => {
+    if (!isTrustedSender(event)) return null;
     if (!mainWindow) return null;
     const result = await dialog.showOpenDialog(mainWindow, {
       properties: ["openDirectory", "createDirectory"],
@@ -239,7 +255,8 @@ function registerIpcHandlers() {
   // Report whether OmniSync has Full Disk Access. TCC.db is only readable with Full
   // Disk Access granted, and (unlike Documents/Desktop/Downloads) checking it never
   // triggers a native consent prompt on its own, so this is always safe to call.
-  ipcMain.handle("check-system-permissions", async () => {
+  ipcMain.handle("check-system-permissions", async (event) => {
+    if (!isTrustedSender(event)) return { platform: process.platform, fullDiskAccess: false };
     if (process.platform !== "darwin") {
       return { platform: process.platform, fullDiskAccess: true };
     }
@@ -252,7 +269,7 @@ function registerIpcHandlers() {
     );
     let fullDiskAccess = false;
     try {
-      fs.accessSync(tccDbPath, fs.constants.R_OK);
+      await fs.promises.access(tccDbPath, fs.constants.R_OK);
       fullDiskAccess = true;
     } catch {
       fullDiskAccess = false;
@@ -263,7 +280,8 @@ function registerIpcHandlers() {
   // Explicitly requested by the user (after we've explained why) so that macOS's
   // native one-time "OmniSync would like to access files in your ___ folder" consent
   // dialog appears in context instead of as a surprise the first time we clone/read there.
-  ipcMain.handle("request-folder-access", async (_event, folderName) => {
+  ipcMain.handle("request-folder-access", async (event, folderName) => {
+    if (!isTrustedSender(event)) return { granted: false, error: "Untrusted sender" };
     if (process.platform !== "darwin") {
       return { granted: true };
     }
@@ -283,7 +301,8 @@ function registerIpcHandlers() {
   // Full Disk Access can only ever be toggled by the user in System Settings — Apple
   // gives apps no way to trigger that consent sheet programmatically — so the best we
   // can do is deep-link straight to the right Privacy & Security pane.
-  ipcMain.handle("open-privacy-settings", async (_event, pane) => {
+  ipcMain.handle("open-privacy-settings", async (event, pane) => {
+    if (!isTrustedSender(event)) return false;
     if (process.platform !== "darwin") return false;
     const panes = {
       "full-disk-access": "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles",
@@ -295,7 +314,8 @@ function registerIpcHandlers() {
     return true;
   });
 
-  ipcMain.handle("reveal-in-finder", async (_event, targetPath) => {
+  ipcMain.handle("reveal-in-finder", async (event, targetPath) => {
+    if (!isTrustedSender(event)) return false;
     if (!targetPath || typeof targetPath !== "string") return false;
     try {
       if (fs.existsSync(targetPath)) {
@@ -308,7 +328,8 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle("set-window-title", async (_event, title) => {
+  ipcMain.handle("set-window-title", async (event, title) => {
+    if (!isTrustedSender(event)) return false;
     if (mainWindow && typeof title === "string") {
       mainWindow.setTitle(title);
       return true;
@@ -316,14 +337,16 @@ function registerIpcHandlers() {
     return false;
   });
 
-  ipcMain.handle("get-system-theme", async () => {
+  ipcMain.handle("get-system-theme", async (event) => {
+    if (!isTrustedSender(event)) return null;
     return {
       shouldUseDarkColors: nativeTheme.shouldUseDarkColors,
       themeSource: nativeTheme.themeSource,
     };
   });
 
-  ipcMain.handle("show-message-box", async (_event, options) => {
+  ipcMain.handle("show-message-box", async (event, options) => {
+    if (!isTrustedSender(event)) return { response: 0 };
     if (!mainWindow) return { response: 0 };
     return await dialog.showMessageBox(mainWindow, {
       type: options.type || "info",
@@ -336,7 +359,8 @@ function registerIpcHandlers() {
     });
   });
 
-  ipcMain.handle("show-context-menu", async (_event, items) => {
+  ipcMain.handle("show-context-menu", async (event, items) => {
+    if (!isTrustedSender(event)) return null;
     if (!mainWindow || !Array.isArray(items)) return null;
     return new Promise((resolve) => {
       let resolved = false;
@@ -377,7 +401,8 @@ function registerIpcHandlers() {
     });
   });
 
-  ipcMain.handle("update-dock-menu", async (_event, recentWorkspaces) => {
+  ipcMain.handle("update-dock-menu", async (event, recentWorkspaces) => {
+    if (!isTrustedSender(event)) return false;
     setupDockMenu(recentWorkspaces);
     return true;
   });

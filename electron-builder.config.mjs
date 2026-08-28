@@ -28,6 +28,8 @@ export default {
     icon: "build/icon.icns",
     identity: null,
     target: ["dmg"],
+    hardenedRuntime: true,
+    gatekeeperAssess: false,
     extendInfo: {
       CFBundleShortVersionString: pkg.omnisyncRelease,
       // electron-builder defaults CFBundleVersion to package.json "version" (0.1.0),
