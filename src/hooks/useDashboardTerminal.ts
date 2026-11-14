@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { TerminalLine } from "@/lib/dashboardTerminalTypes";
 import { terminalLineColor } from "@/lib/parseInstallLogs";
 import { showNativeConfirm } from "@/lib/nativeDialog";
+import { bridge } from "@/lib/bridge";
 
 const STORAGE_HEIGHT_KEY = "omnisync_terminal_height";
 const STORAGE_COLLAPSED_KEY = "omnisync_terminal_collapsed";
@@ -196,6 +197,12 @@ export function useDashboardTerminal() {
     } catch {}
   }, []);
 
+  const interruptTerminal = useCallback(async () => {
+    try {
+      await bridge.terminal.interrupt();
+    } catch {}
+  }, []);
+
   const lineColor = useCallback((line: TerminalLine) => {
     if (line.kind === "command") return "#58a6ff";
     if (line.kind === "error") return "var(--color-danger-fg)";
@@ -219,6 +226,7 @@ export function useDashboardTerminal() {
     handleScroll,
     submitCommand,
     clearTerminal,
+    interruptTerminal,
     lineColor,
   };
 }

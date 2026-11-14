@@ -3,6 +3,8 @@
 import Loader from "@/components/Loader";
 import Tooltip from "@/components/Tooltip";
 import DashboardTerminal from "@/components/DashboardTerminal";
+import Icon from "@/components/ui/Icon";
+import HeaderSwitchers from "@/components/HeaderSwitchers";
 import DependencyInstallModal, {
   type DependencyInstallModalState,
 } from "@/components/DependencyInstallModal";
@@ -10,7 +12,7 @@ import type { UserProfile } from "@/lib/profiles";
 import type { DashboardTab } from "@/types/dashboard";
 import type { ToastType } from "@/hooks/useNotifications";
 import type { TerminalLine } from "@/lib/dashboardTerminalTypes";
-import { displayWorkspaceName } from "@/lib/workspacePathJoin";
+import type { SyncStatus } from "@/hooks/useGitSync";
 
 interface DashboardTerminalBindings {
   lines: TerminalLine[];
@@ -28,11 +30,17 @@ interface DashboardTerminalBindings {
   handleScroll: () => void;
   submitCommand: () => void;
   clearTerminal: () => void;
+  interruptTerminal?: () => void;
   lineColor: (line: TerminalLine) => string;
 }
 
 interface DashboardShellProps {
+  profiles?: UserProfile[];
   activeProfile: UserProfile | null;
+  branches?: string[];
+  currentBranch?: string;
+  syncStatus?: SyncStatus;
+  isGitSyncing?: "fetch" | "pull" | "push" | "pull-merge" | "pull-rebase" | null;
   branchProtected: boolean;
   activeTab: DashboardTab;
   setActiveTab: (tab: DashboardTab) => void;
@@ -45,13 +53,23 @@ interface DashboardShellProps {
   onOpenTour: () => void;
   onDismissTourButton: () => void;
   onSwitchWorkspace: () => void;
+  onSelectProfile?: (profileId: string, password?: string) => Promise<void>;
+  onSwitchBranch?: (branch: string) => Promise<void>;
+  onCreateBranch?: (name: string) => Promise<void>;
+  onGitSync?: (action: "fetch" | "pull" | "push") => void;
+  onOpenCommandPalette?: () => void;
   terminal: DashboardTerminalBindings;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }
 
 export default function DashboardShell({
+  profiles = [],
   activeProfile,
+  branches = [],
+  currentBranch = "",
+  syncStatus = { ahead: 0, behind: 0, upstream: "" },
+  isGitSyncing = null,
   branchProtected,
   activeTab,
   setActiveTab,
@@ -64,6 +82,11 @@ export default function DashboardShell({
   onOpenTour,
   onDismissTourButton,
   onSwitchWorkspace,
+  onSelectProfile,
+  onSwitchBranch,
+  onCreateBranch,
+  onGitSync,
+  onOpenCommandPalette,
   terminal,
   children,
   footer,
@@ -86,9 +109,9 @@ export default function DashboardShell({
             border: `1px solid ${
               toast.type === "success" ? "rgba(63, 185, 80, 0.4)" : toast.type === "error" ? "rgba(248, 81, 73, 0.4)" : "rgba(88, 166, 255, 0.4)"
             }`,
-            backgroundColor: "rgba(22, 27, 34, 0.85)",
+            backgroundColor: "var(--surface-elevated)",
             backdropFilter: "blur(12px)",
-            boxShadow: "0 10px 30px rgba(0, 0, 0, 0.5)",
+            boxShadow: "var(--shadow-lg)",
             color: "var(--color-fg-default)",
             display: "flex",
             alignItems: "center",
@@ -100,10 +123,10 @@ export default function DashboardShell({
               <Loader size="xs" className="shrink-0" label="Processing" />
             )}
             {toast.type === "success" && (
-              <span className="material-symbols-outlined text-[18px] text-[#3fb950] shrink-0" style={{ fontWeight: 700 }}>check_circle</span>
+              <Icon name="check_circle" size={18} className="text-[#3fb950] shrink-0" strokeWidth={2.2} />
             )}
             {toast.type === "error" && (
-              <span className="material-symbols-outlined text-[18px] text-[#f85149] shrink-0" style={{ fontWeight: 700 }}>error</span>
+              <Icon name="error" size={18} className="text-[#f85149] shrink-0" strokeWidth={2.2} />
             )}
             <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
               <span style={{ fontSize: "10px", fontWeight: 700, textTransform: "uppercase", color: "var(--color-fg-muted)", letterSpacing: "0.5px" }}>
@@ -117,7 +140,7 @@ export default function DashboardShell({
               aria-label="Dismiss notification"
               className="shrink-0 ml-auto p-1 rounded-md text-[var(--color-fg-muted)] hover:text-[var(--color-fg-default)] hover:bg-white/5 transition-colors"
             >
-              <span className="material-symbols-outlined text-[16px]">close</span>
+              <Icon name="close" size={16} />
             </button>
 
             <div style={{
@@ -133,12 +156,24 @@ export default function DashboardShell({
         </div>
       )}
 
-      <header className="header">
-        <div className="header-brand">
-          <span style={{ fontSize: "14px", fontWeight: "600" }}>
-            {displayWorkspaceName(activeProfile?.name, activeProfile?.workspacePath)}
-          </span>
-          <span className={`badge ${activeProfile?.hasGitToken ? "badge-success" : "badge-info"}`} style={{ fontSize: "10px", marginLeft: "4px" }}>
+      <header className="header" data-tauri-drag-region>
+        <div className="header-brand" style={{ gap: "10px" }}>
+          <HeaderSwitchers
+            profiles={profiles}
+            activeProfile={activeProfile}
+            branches={branches}
+            currentBranch={currentBranch}
+            syncStatus={syncStatus}
+            isGitSyncing={isGitSyncing}
+            branchProtected={branchProtected}
+            onSelectProfile={onSelectProfile ?? (async () => {})}
+            onSwitchBranch={onSwitchBranch ?? (async () => {})}
+            onCreateBranch={onCreateBranch ?? (async () => {})}
+            onGitSync={onGitSync ?? (() => {})}
+            onOpenSetup={onSwitchWorkspace}
+            onOpenCommandPalette={onOpenCommandPalette ?? (() => {})}
+          />
+          <span className={`badge ${activeProfile?.hasGitToken ? "badge-success" : "badge-info"}`} style={{ fontSize: "10px" }}>
             {activeProfile?.hasGitToken ? "GitHub Connected" : "Local Only"}
           </span>
           {branchProtected && (
@@ -148,13 +183,9 @@ export default function DashboardShell({
           )}
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", fontSize: "13px" }}>
-          <div style={{ textAlign: "right" }}>
-            <div style={{ fontWeight: 600, color: "var(--color-header-text)" }}>
-              {displayWorkspaceName(activeProfile?.name, activeProfile?.workspacePath)}
-            </div>
-            <div style={{ fontSize: "11px", color: "var(--color-fg-muted)" }}>{activeProfile?.profession}</div>
-          </div>
+        <div data-tauri-drag-region style={{ flex: 1, height: "100%" }} />
+
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "13px" }}>
 
           {showGuideTourButton && (
             <div style={{ display: "flex", alignItems: "center", gap: "2px", backgroundColor: "rgba(88, 166, 255, 0.15)", borderRadius: "6px", padding: "2px", border: "1px solid var(--color-accent-border)" }}>
@@ -175,7 +206,7 @@ export default function DashboardShell({
                     padding: "0 8px",
                   }}
                 >
-                  <span className="material-symbols-outlined" style={{ fontSize: "14px", fontWeight: 700 }}>help</span>
+                  <Icon name="help" size={14} strokeWidth={2.2} />
                   Guide Tour
                 </button>
               </Tooltip>
@@ -324,6 +355,7 @@ export default function DashboardShell({
               onScroll={terminal.handleScroll}
               onSubmit={terminal.submitCommand}
               onClear={terminal.clearTerminal}
+              onInterrupt={terminal.interruptTerminal}
               lineColor={terminal.lineColor}
             />
           )}

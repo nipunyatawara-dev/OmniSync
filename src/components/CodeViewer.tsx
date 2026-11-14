@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import React from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import Loader from "@/components/Loader";
 import { isImageFile } from "@/lib/fileTypes";
 
@@ -139,9 +140,18 @@ export default function CodeViewer({ filePath, content, isLoading }: CodeViewerP
   const [viewMode, setViewMode] = useState<"raw" | "preview">("preview");
   const [imageError, setImageError] = useState(false);
   const [imageNaturalSize, setImageNaturalSize] = useState<{ w: number; h: number } | null>(null);
+  const codeScrollRef = useRef<HTMLDivElement>(null);
 
   const isImage = isImageFile(filePath);
   const isMarkdown = filePath.endsWith(".md") || filePath.endsWith(".markdown");
+  const lines = useMemo(() => (filePath && !isImage ? content.split("\n") : []), [filePath, isImage, content]);
+
+  const rowVirtualizer = useVirtualizer({
+    count: lines.length,
+    getScrollElement: () => codeScrollRef.current,
+    estimateSize: () => 20,
+    overscan: 30,
+  });
 
   const handleCopy = () => {
     navigator.clipboard.writeText(content);
@@ -172,8 +182,6 @@ export default function CodeViewer({ filePath, content, isLoading }: CodeViewerP
       </div>
     );
   }
-
-  const lines = content.split("\n");
 
   return (
     <div className="card" style={{ display: "flex", flexDirection: "column", height: "100%", border: "none", borderRadius: 0 }}>
@@ -268,7 +276,6 @@ export default function CodeViewer({ filePath, content, isLoading }: CodeViewerP
               Failed to load image preview.
             </div>
           ) : (
-            // eslint-disable-next-line @next/next/no-img-element
             <img
               key={filePath}
               src={imageSrcFor(filePath)}
@@ -302,47 +309,77 @@ export default function CodeViewer({ filePath, content, isLoading }: CodeViewerP
           </div>
         </div>
       ) : (
-        <div style={{
-          flex: 1,
-          overflow: "auto",
-          fontFamily: "var(--font-mono)",
-          fontSize: "12px",
-          lineHeight: "20px",
-          backgroundColor: "var(--color-bg-default)",
-          display: "flex",
-          opacity: isLoading ? 0.6 : 1,
-          transition: "opacity 0.15s ease-in-out",
-        }}>
-          {/* Line Numbers Gutter */}
-          <div style={{
-            padding: "16px 8px 16px 16px",
-            textAlign: "right",
-            userSelect: "none",
-            color: "var(--color-fg-subtle)",
-            borderRight: "1px solid var(--color-border-default)",
-            backgroundColor: "var(--color-bg-subtle)",
-            minWidth: "48px",
-          }}>
-            {lines.map((_, i) => (
-              <div key={i}>{i + 1}</div>
-            ))}
-          </div>
-
-          {/* Code Content */}
-          <pre style={{
-            margin: 0,
-            padding: "16px",
-            overflow: "visible",
-            color: "var(--color-fg-default)",
-          }}>
-            <code>
-              {lines.map((line, idx) => (
-                <div key={idx} style={{ height: "20px", whiteSpace: "pre" }}>
-                  {line || " "}
+        <div
+          ref={codeScrollRef}
+          style={{
+            flex: 1,
+            minHeight: 0,
+            overflow: "auto",
+            fontFamily: "var(--font-mono)",
+            fontSize: "12px",
+            lineHeight: "20px",
+            backgroundColor: "var(--color-bg-default)",
+            opacity: isLoading ? 0.6 : 1,
+            transition: "opacity 0.15s ease-in-out",
+          }}
+        >
+          <div
+            style={{
+              height: `${rowVirtualizer.getTotalSize() + 32}px`,
+              minWidth: "max-content",
+              width: "100%",
+              position: "relative",
+              paddingTop: "16px",
+              paddingBottom: "16px",
+              boxSizing: "border-box",
+            }}
+          >
+            {rowVirtualizer.getVirtualItems().map((vRow) => {
+              const line = lines[vRow.index] ?? "";
+              return (
+                <div
+                  key={vRow.index}
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    minWidth: "100%",
+                    height: `${vRow.size}px`,
+                    transform: `translateY(${vRow.start + 16}px)`,
+                    display: "flex",
+                    alignItems: "center",
+                  }}
+                >
+                  <span
+                    style={{
+                      width: "56px",
+                      paddingRight: "10px",
+                      paddingLeft: "12px",
+                      textAlign: "right",
+                      userSelect: "none",
+                      color: "var(--color-fg-subtle)",
+                      borderRight: "1px solid var(--color-border-default)",
+                      backgroundColor: "var(--color-bg-subtle)",
+                      flexShrink: 0,
+                      height: "100%",
+                    }}
+                  >
+                    {vRow.index + 1}
+                  </span>
+                  <span
+                    style={{
+                      paddingLeft: "16px",
+                      paddingRight: "24px",
+                      whiteSpace: "pre",
+                      color: "var(--color-fg-default)",
+                    }}
+                  >
+                    {line || " "}
+                  </span>
                 </div>
-              ))}
-            </code>
-          </pre>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>

@@ -199,6 +199,19 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
               <>
                 <span style={{ display: "inline-block", width: "6px", height: "6px", borderRadius: "50%", backgroundColor: "var(--color-danger-fg)" }}></span>
                 <span>{conflictsLeft} merge conflicts remaining</span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => {
+                    const nextPending = conflictBlocks.find((b) => (resolutions[b.id] || "pending") === "pending");
+                    if (!nextPending) return;
+                    const el = document.querySelector(`[data-conflict-block="${nextPending.id}"]`);
+                    el?.scrollIntoView({ behavior: "smooth", block: "center" });
+                  }}
+                  style={{ fontSize: "10px", padding: "1px 8px", marginLeft: "6px" }}
+                >
+                  Next Conflict
+                </button>
               </>
             )}
           </div>
@@ -235,10 +248,37 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
             <span>Current Change (Ours / Local)</span>
           </div>
           <div style={{ flex: 1, overflow: "auto", padding: "16px", backgroundColor: "rgba(56, 139, 253, 0.01)" }}>
-            {conflictBlocks.map((block) => (
-              <div key={block.id} style={{ marginBottom: "16px", border: "1px solid var(--color-border-default)", borderRadius: "6px", overflow: "hidden", background: "rgba(22, 27, 34, 0.4)" }}>
+            {conflictBlocks.map((block) => {
+              const blockState = resolutions[block.id] || "pending";
+              const isResolved = blockState !== "pending";
+              return (
+              <div
+                key={block.id}
+                data-conflict-block={block.id}
+                style={{
+                  marginBottom: "16px",
+                  border: `1px solid ${isResolved ? "var(--color-success-emphasis)" : "var(--color-border-default)"}`,
+                  borderRadius: "6px",
+                  overflow: "hidden",
+                  background: "var(--surface-panel)",
+                }}
+              >
                 <div style={{ padding: "6px 10px", backgroundColor: "var(--color-bg-subtle)", fontSize: "11px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--color-border-default)" }}>
-                  <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)" }}>Block {block.id}</span>
+                  <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                    <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)" }}>Block {block.id}</span>
+                    <span
+                      style={{
+                        fontSize: "10px",
+                        padding: "0 6px",
+                        borderRadius: "999px",
+                        backgroundColor: isResolved ? "var(--color-success-subtle)" : "var(--color-danger-subtle)",
+                        color: isResolved ? "var(--color-success-fg)" : "var(--color-danger-fg)",
+                        fontWeight: 600,
+                      }}
+                    >
+                      {isResolved ? `Resolved (${blockState})` : "Pending"}
+                    </span>
+                  </div>
                   <Tooltip content="Choose current local code revision" position="bottom">
                     <button className="btn btn-sm" style={{ padding: "2px 8px", fontSize: "10px" }} onClick={() => handleResolveBlock(block.id, "ours")}>
                       Accept Ours
@@ -249,7 +289,8 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
                   {block.ours || <span style={{ color: "var(--color-fg-subtle)", fontStyle: "italic" }}>[Empty block]</span>}
                 </pre>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
 
@@ -284,8 +325,8 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
               fontFamily: "var(--font-mono)",
               fontSize: "12px",
               lineHeight: "22px",
-              backgroundColor: "#05080c",
-              color: "#e6edf3",
+              backgroundColor: "var(--surface-terminal)",
+              color: "var(--color-fg-default)",
               border: "none",
               resize: "none",
               outline: "none",
@@ -304,7 +345,7 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
             padding: "10px 16px",
             borderBottom: "1px solid var(--color-border-default)",
             backgroundColor: "rgba(46, 160, 67, 0.08)",
-            color: "#3fb950",
+            color: "var(--color-success-fg)",
             fontWeight: 600,
             fontSize: "12px",
             display: "flex",
@@ -315,8 +356,11 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
             <span>Incoming Change (Theirs / Remote)</span>
           </div>
           <div style={{ flex: 1, overflow: "auto", padding: "16px", backgroundColor: "rgba(46, 160, 67, 0.01)" }}>
-            {conflictBlocks.map((block) => (
-              <div key={block.id} style={{ marginBottom: "16px", border: "1px solid var(--color-border-default)", borderRadius: "6px", overflow: "hidden", background: "rgba(22, 27, 34, 0.4)" }}>
+            {conflictBlocks.map((block) => {
+              const blockState = resolutions[block.id] || "pending";
+              const isResolved = blockState !== "pending";
+              return (
+              <div key={block.id} style={{ marginBottom: "16px", border: `1px solid ${isResolved ? "var(--color-success-emphasis)" : "var(--color-border-default)"}`, borderRadius: "6px", overflow: "hidden", background: "var(--surface-panel)" }}>
                 <div style={{ padding: "6px 10px", backgroundColor: "var(--color-bg-subtle)", fontSize: "11px", display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--color-border-default)" }}>
                   <span style={{ fontWeight: 600, fontFamily: "var(--font-mono)" }}>Block {block.id}</span>
                   <Tooltip content="Choose incoming remote code revision" position="bottom">
@@ -325,11 +369,12 @@ export default function ConflictResolver({ relativeFile, onResolved }: ConflictR
                     </button>
                   </Tooltip>
                 </div>
-                <pre style={{ margin: 0, padding: "12px", fontFamily: "var(--font-mono)", fontSize: "11px", whiteSpace: "pre-wrap", overflowX: "auto", color: "#e6edf3", lineHeight: "16px" }}>
+                <pre style={{ margin: 0, padding: "12px", fontFamily: "var(--font-mono)", fontSize: "11px", whiteSpace: "pre-wrap", overflowX: "auto", color: "var(--color-fg-default)", lineHeight: "16px" }}>
                   {block.theirs || <span style={{ color: "var(--color-fg-subtle)", fontStyle: "italic" }}>[Empty block]</span>}
                 </pre>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

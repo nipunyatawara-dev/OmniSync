@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { TerminalLine } from "@/lib/dashboardTerminalTypes";
 import { textFromLastCommand } from "@/lib/terminalCopy";
 
@@ -22,6 +22,7 @@ interface DashboardTerminalProps {
   onScroll: () => void;
   onSubmit: () => void;
   onClear: () => void;
+  onInterrupt?: () => void;
   lineColor: (line: TerminalLine) => string;
 }
 
@@ -41,6 +42,7 @@ export default function DashboardTerminal({
   onScroll,
   onSubmit,
   onClear,
+  onInterrupt,
   lineColor,
 }: DashboardTerminalProps) {
   const resizeRef = useRef<{ startY: number; startHeight: number } | null>(null);
@@ -79,22 +81,59 @@ export default function DashboardTerminal({
     }
   };
 
+  const terminalRootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onWindowKeyDown = (event: KeyboardEvent) => {
+      if (
+        event.ctrlKey &&
+        !event.metaKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "c" &&
+        terminalRootRef.current?.contains(document.activeElement)
+      ) {
+        const selected = typeof window !== "undefined" ? window.getSelection()?.toString() : "";
+        if (!selected || isManualRunning || isSubmitting) {
+          event.preventDefault();
+          onInterrupt?.();
+        }
+      }
+    };
+    window.addEventListener("keydown", onWindowKeyDown);
+    return () => window.removeEventListener("keydown", onWindowKeyDown);
+  }, [isManualRunning, isSubmitting, onInterrupt]);
+
   return (
     <div
+      ref={terminalRootRef}
       className="dashboard-terminal"
       style={{
         height: isCollapsed ? "36px" : `${height}px`,
         flexShrink: 0,
         borderTop: "1px solid var(--color-border-default)",
-        backgroundColor: "#05080c",
+        backgroundColor: "var(--surface-terminal)",
         display: "flex",
         flexDirection: "column",
         minHeight: isCollapsed ? "36px" : `${MIN_VISIBLE}px`,
+        outline: "none",
       }}
     >
       {!isCollapsed && (
         <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize terminal height"
+          tabIndex={0}
           onMouseDown={startResize}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              persistHeight(height + 24);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              persistHeight(height - 24);
+            }
+          }}
           style={{
             height: "4px",
             cursor: "row-resize",
@@ -117,7 +156,7 @@ export default function DashboardTerminal({
           justifyContent: "space-between",
           padding: "0 12px",
           height: "32px",
-          borderBottom: isCollapsed ? "none" : "1px solid rgba(255,255,255,0.06)",
+          borderBottom: isCollapsed ? "none" : "1px solid var(--color-border-default)",
           flexShrink: 0,
           backgroundColor: "var(--color-bg-subtle)",
         }}
@@ -140,6 +179,17 @@ export default function DashboardTerminal({
         </div>
         {!isCollapsed && (
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            {(isManualRunning || isSubmitting) && onInterrupt && (
+              <button
+                type="button"
+                className="btn btn-danger btn-sm"
+                onClick={onInterrupt}
+                style={{ padding: "2px 8px", fontSize: "11px", height: "24px" }}
+                title="Send interrupt (Ctrl+C)"
+              >
+                Stop (Ctrl+C)
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-sm"
@@ -193,12 +243,12 @@ export default function DashboardTerminal({
               fontFamily: "var(--font-mono)",
               fontSize: "12px",
               lineHeight: "18px",
-              color: "#8b949e",
+              color: "var(--color-fg-default)",
               minHeight: 0,
             }}
           >
             {lines.length === 0 ? (
-              <div style={{ color: "#6e7681" }}>
+              <div style={{ color: "var(--color-fg-muted)" }}>
                 {prompt} {promptSuffix}{" "}
                 <span style={{ opacity: 0.7 }}>type a command and press Enter</span>
               </div>
@@ -221,26 +271,28 @@ export default function DashboardTerminal({
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              onSubmit();
+              if (!isManualRunning && !isSubmitting) {
+                onSubmit();
+              }
             }}
             style={{
               display: "flex",
               alignItems: "center",
               gap: "8px",
               padding: "8px 12px",
-              borderTop: "1px solid rgba(255,255,255,0.06)",
+              borderTop: "1px solid var(--color-border-default)",
               flexShrink: 0,
             }}
           >
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "#3fb950", whiteSpace: "nowrap" }}>
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--color-success-fg)", whiteSpace: "nowrap" }}>
               {prompt} {promptSuffix}
             </span>
             <input
               type="text"
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              disabled={isManualRunning || isSubmitting}
-              placeholder={isManualRunning ? "Waiting for command to finish..." : "npm run build"}
+              readOnly={isManualRunning || isSubmitting}
+              placeholder={isManualRunning ? "Running (Ctrl+C to interrupt)..." : "npm run build"}
               spellCheck={false}
               autoComplete="off"
               style={{

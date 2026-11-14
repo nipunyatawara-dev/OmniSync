@@ -453,7 +453,7 @@ export default function TimelineView({
                             border: "1px solid var(--color-border-default)",
                             borderRadius: "6px",
                             padding: "12px",
-                            backgroundColor: "rgba(22, 27, 34, 0.4)",
+                            backgroundColor: "var(--surface-panel)",
                             display: "flex",
                             flexDirection: "column",
                             gap: "6px",

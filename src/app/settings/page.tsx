@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/lib/navigation";
 import { Suspense } from "react";
 import SettingsPageView, { type SettingsTab } from "@/components/SettingsPageView";
 import { clearWorkspaceReady } from "@/lib/launchSession";
@@ -8,6 +8,7 @@ import { clearWorkspaceReady } from "@/lib/launchSession";
 const VALID_TABS = new Set<SettingsTab>(["general", "git", "workspace"]);
 
 function SettingsPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("return") || undefined;
   const tabParam = searchParams.get("tab") as SettingsTab | null;
@@ -20,7 +21,7 @@ function SettingsPageContent() {
       returnTo={returnTo}
       onActiveProfileDeleted={() => {
         clearWorkspaceReady();
-        window.location.href = "/setup";
+        router.replace("/setup");
       }}
     />
   );

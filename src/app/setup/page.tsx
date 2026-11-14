@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useRouter as useAppRouter } from "next/navigation";
+import { useRouter as useAppRouter } from "@/lib/navigation";
 import { UserProfile } from "@/lib/profiles";
 import Loader from "@/components/Loader";
 import GitHubConnectModal from "@/components/GitHubConnectModal";
@@ -14,6 +14,7 @@ import RepoSelectionStep from "@/components/setup/RepoSelectionStep";
 import type { DiagnosticScanResult, GithubUserDetail, UIRepository } from "@/components/setup/types";
 import { useGithubOAuth } from "@/hooks/useGithubOAuth";
 import { useFolderDrop } from "@/hooks/useFolderDrop";
+import Icon from "@/components/ui/Icon";
 import { showNativeAlert } from "@/lib/nativeDialog";
 import {
   isLocalOnlyMode,
@@ -61,7 +62,7 @@ export default function SetupPage() {
       publicRepos: 0,
       login: data.username,
     });
-    setManualPath(process.cwd());
+    setManualPath((prev) => prev || "");
     setStep("profile-selection");
   }, []);
 
@@ -124,6 +125,7 @@ export default function SetupPage() {
         if (data.defaultCloneParent) {
           setDefaultCloneParent(data.defaultCloneParent);
           setPathPlaceholder(joinWorkspacePath(data.defaultCloneParent, "project"));
+          setManualPath((prev) => prev || data.defaultCloneParent);
         }
       })
       .catch(() => {});
@@ -399,7 +401,7 @@ export default function SetupPage() {
             publicRepos: 0,
             login: username,
           });
-          setManualPath(process.cwd());
+          setManualPath((prev) => prev || defaultCloneParent);
           setStep("profile-selection");
         });
         window.history.replaceState({}, document.title, window.location.pathname);
@@ -457,7 +459,7 @@ export default function SetupPage() {
       markLocalOnlyMode();
     }
 
-    setManualPath(process.cwd());
+    setManualPath((prev) => prev || defaultCloneParent);
     setStep("profile-selection");
   };
 
@@ -620,7 +622,7 @@ export default function SetupPage() {
         />
       ) : (
         <div className="w-full flex-1 bg-background flex flex-col overflow-hidden">
-          <div className="setup-header">
+          <div className="setup-header" data-tauri-drag-region>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <span style={{ fontSize: "14px", fontWeight: "600", color: "var(--color-fg-default)" }}>OmniSync Workspace Launcher</span>
             </div>
@@ -639,7 +641,7 @@ export default function SetupPage() {
                 onClick={() => router.push("/settings?return=/setup")}
                 style={{ display: "flex", alignItems: "center", gap: "4px" }}
               >
-                <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>settings</span>
+                <Icon name="settings" size={14} />
                 Settings
               </button>
 

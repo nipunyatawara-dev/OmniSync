@@ -2,7 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import ConflictResolver from "@/components/ConflictResolver";
+import DiffViewer, { type WorkingDiffTarget } from "@/components/DiffViewer";
 import GitChangesPanel from "@/components/GitChangesPanel";
+import Icon from "@/components/ui/Icon";
 import BranchFilterMultiSelect from "@/components/BranchFilterMultiSelect";
 import BranchMergePanel from "@/components/BranchMergePanel";
 import CollaborationFeed from "@/components/CollaborationFeed";
@@ -120,10 +122,11 @@ export default function GitSyncView({
   const feed = useCollaborationFeed(branches);
   const [syncOpen, setSyncOpen] = useState(true);
   const [mergeOpen, setMergeOpen] = useState(true);
+  const [selectedWorkingFile, setSelectedWorkingFile] = useState<WorkingDiffTarget | null>(null);
+  const [rightPaneMode, setRightPaneMode] = useState<"working-diff" | "activity">("activity");
 
   useEffect(() => {
     if (feedRefreshKey > 0) feed.reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [feedRefreshKey]);
 
   return (
@@ -311,8 +314,19 @@ export default function GitSyncView({
         <div id="tour-git-changes">
           <GitChangesPanel
             branchProtected={branchProtected}
+            currentBranch={currentBranch}
             refreshKey={changesRefreshKey}
-            onCommitted={onRefresh}
+            selectedWorkingFile={selectedWorkingFile?.path ?? null}
+            selectedWorkingStaged={selectedWorkingFile?.staged}
+            onSelectWorkingFile={(path, staged) => {
+              setSelectedWorkingFile({ path, staged });
+              setRightPaneMode("working-diff");
+            }}
+            onWorkingActionComplete={onRefresh}
+            onCommitted={() => {
+              setSelectedWorkingFile(null);
+              onRefresh();
+            }}
           />
         </div>
 
@@ -449,8 +463,104 @@ export default function GitSyncView({
           flexDirection: "column",
         }}
       >
+        {!selectedConflictFile && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "8px 16px",
+              borderBottom: "1px solid var(--color-border-default)",
+              backgroundColor: "var(--surface-panel)",
+              flexShrink: 0,
+              gap: "12px",
+            }}
+          >
+            <div
+              style={{
+                display: "inline-flex",
+                borderRadius: "6px",
+                border: "1px solid var(--color-border-default)",
+                backgroundColor: "var(--color-bg-default)",
+                overflow: "hidden",
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => setRightPaneMode("working-diff")}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "4px 10px",
+                  fontSize: "12px",
+                  fontWeight: 500,
+                  border: "none",
+                  cursor: "pointer",
+                  backgroundColor:
+                    rightPaneMode === "working-diff" ? "var(--color-accent-subtle)" : "transparent",
+                  color:
+                    rightPaneMode === "working-diff"
+                      ? "var(--color-accent-fg)"
+                      : "var(--color-fg-muted)",
+                }}
+              >
+                <Icon name="file-diff" size={13} />
+                <span>Working Diff</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightPaneMode("activity")}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "4px 10px",
+                  fontSize: "12px",
+                  fontWeight: 500,
+                  border: "none",
+                  borderLeft: "1px solid var(--color-border-default)",
+                  cursor: "pointer",
+                  backgroundColor:
+                    rightPaneMode === "activity" ? "var(--color-accent-subtle)" : "transparent",
+                  color:
+                    rightPaneMode === "activity"
+                      ? "var(--color-accent-fg)"
+                      : "var(--color-fg-muted)",
+                }}
+              >
+                <Icon name="history" size={13} />
+                <span>Collaboration & History</span>
+              </button>
+            </div>
+            {selectedWorkingFile && (
+              <span
+                style={{
+                  fontSize: "11px",
+                  fontFamily: "var(--font-mono)",
+                  color: "var(--color-fg-muted)",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+                title={selectedWorkingFile.path}
+              >
+                {selectedWorkingFile.path}
+              </span>
+            )}
+          </div>
+        )}
         {selectedConflictFile ? (
           <ConflictResolver relativeFile={selectedConflictFile} onResolved={onConflictResolved} />
+        ) : rightPaneMode === "working-diff" ? (
+          <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+            <DiffViewer
+              mode="working"
+              workingFile={selectedWorkingFile}
+              refreshKey={changesRefreshKey}
+              onPatchApplied={onRefresh}
+            />
+          </div>
         ) : (
           <>
             <div

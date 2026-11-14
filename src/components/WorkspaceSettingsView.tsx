@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { UserProfile } from "@/lib/profiles";
+import Icon from "@/components/ui/Icon";
 import { showNativeAlert, showNativeConfirm } from "@/lib/nativeDialog";
 
 interface WorkspaceSettingsViewProps {
@@ -469,9 +470,7 @@ export default function WorkspaceSettingsView({
           disabled={isLoadingInfo}
           style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: "4px" }}
         >
-          <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>
-            refresh
-          </span>
+          <Icon name="refresh" size={14} />
           Refresh
         </button>
       </div>
@@ -570,15 +569,13 @@ export default function WorkspaceSettingsView({
                   minHeight: "38px",
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
+                <Icon
+                  name={profile.hasGitToken ? "link" : "link_off"}
+                  size={16}
                   style={{
-                    fontSize: "16px",
                     color: profile.hasGitToken ? "var(--color-success-fg)" : "var(--color-fg-muted)",
                   }}
-                >
-                  {profile.hasGitToken ? "link" : "link_off"}
-                </span>
+                />
                 {profile.hasGitToken ? "Connected" : "Not connected"}
                 <span style={{ ...hintStyle, marginLeft: "auto" }}>
                   {workspaceType === "automatic" ? "Cloned from GitHub" : "Local folder"}

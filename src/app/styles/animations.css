@@ -97,3 +97,19 @@
   from { width: 100%; }
   to { width: 0%; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-slide,
+  .animate-pulse,
+  .animate-pulse-glow {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+}

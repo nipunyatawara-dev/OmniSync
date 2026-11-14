@@ -1,7 +1,7 @@
 /* ===== SETUP PAGE REDESIGN ===== */
 
 :root {
-  --setup-card-bg: rgba(22, 27, 34, 0.65);
+  --setup-card-bg: var(--surface-panel);
   --setup-card-border: rgba(99, 115, 140, 0.18);
   --setup-glow-accent: rgba(88, 166, 255, 0.35);
   --setup-glow-success: rgba(63, 185, 80, 0.35);

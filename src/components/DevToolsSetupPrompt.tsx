@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { DevToolStatus } from "@/lib/devToolsBootstrap";
+import Icon from "@/components/ui/Icon";
 
 type PanelMode = "collapsed" | "expanded";
 
@@ -174,9 +175,7 @@ export default function DevToolsSetupPrompt() {
             flexShrink: 0,
           }}
         >
-          <span className="material-symbols-outlined" style={{ fontSize: "18px" }}>
-            construction
-          </span>
+          <Icon name="construction" size={18} />
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: "13px", fontWeight: 700, color: "var(--color-fg-default)" }}>
@@ -197,9 +196,7 @@ export default function DevToolsSetupPrompt() {
             title={mode === "expanded" ? "Collapse" : "Expand"}
             style={{ padding: "4px 6px", minWidth: 0 }}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
-              {mode === "expanded" ? "expand_more" : "expand_less"}
-            </span>
+            <Icon name={mode === "expanded" ? "expand_more" : "expand_less"} size={16} />
           </button>
           <button
             type="button"
@@ -209,9 +206,7 @@ export default function DevToolsSetupPrompt() {
             title="Dismiss"
             style={{ padding: "4px 6px", minWidth: 0 }}
           >
-            <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
-              close
-            </span>
+            <Icon name="close" size={16} />
           </button>
         </div>
       </div>
@@ -246,15 +241,13 @@ export default function DevToolsSetupPrompt() {
                   background: "var(--color-bg-subtle)",
                 }}
               >
-                <span
-                  className="material-symbols-outlined"
+                <Icon
+                  name={tool.installed ? "check_circle" : "radio_button_unchecked"}
+                  size={18}
                   style={{
-                    fontSize: "18px",
                     color: tool.installed ? "var(--color-success-fg)" : "var(--color-attention-fg)",
                   }}
-                >
-                  {tool.installed ? "check_circle" : "radio_button_unchecked"}
-                </span>
+                />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontSize: "13px", fontWeight: 600, color: "var(--color-fg-default)" }}>
                     {tool.label}
@@ -322,7 +315,7 @@ export default function DevToolsSetupPrompt() {
                 overflowY: "auto",
                 fontSize: "11px",
                 fontFamily: "var(--font-mono)",
-                background: "#05080c",
+                background: "var(--surface-terminal)",
                 color: "#8b949e",
                 borderRadius: "6px",
                 padding: "10px",

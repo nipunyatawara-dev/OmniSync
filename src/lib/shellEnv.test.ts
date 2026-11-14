@@ -1,19 +1,16 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { promises as fs } from "node:fs";
 import os from "node:os";
-
-const shellEnvPath = path.join(process.cwd(), "shellEnv.js");
-const requireShellEnv = createRequire(path.join(process.cwd(), "package.json"));
-const {
+import {
   augmentProcessEnv,
   getLoginShellPath,
   resolveCommand,
+  clearShellEnvCache,
   defaultShellId,
   resolveShellInvocation,
   buildLoginCommandArgv,
-} = requireShellEnv(shellEnvPath);
+} from "@/lib/shellEnv";
 
 describe("shellEnv", () => {
   it("augments PATH with login shell entries", () => {
@@ -137,7 +134,7 @@ describe("shellEnv against a login shell that leaks OSC shell-integration noise"
   afterEach(async () => {
     if (originalShell === undefined) delete process.env.SHELL;
     else process.env.SHELL = originalShell;
-    delete requireShellEnv.cache[shellEnvPath];
+    clearShellEnvCache();
     if (tmpDir) await fs.rm(tmpDir, { recursive: true, force: true });
   });
 
@@ -150,7 +147,7 @@ describe("shellEnv against a login shell that leaks OSC shell-integration noise"
     const BEL = "\x07";
     const oscJunk =
       `${ESC}]1337;RemoteHost=test@host${BEL}` +
-      `${ESC}]1337;CurrentDir=/fake/app.asar.unpacked/.next/standalone${BEL}` +
+      `${ESC}]1337;CurrentDir=/fake/app.asar.unpacked/dist${BEL}` +
       `${ESC}]1337;ShellIntegrationVersion=14;shell=zsh${BEL}`;
     const script =
       "#!/bin/sh\n" +
@@ -160,15 +157,13 @@ describe("shellEnv against a login shell that leaks OSC shell-integration noise"
     await fs.writeFile(fakeShellPath, script);
     await fs.chmod(fakeShellPath, 0o755);
     process.env.SHELL = fakeShellPath;
-    delete requireShellEnv.cache[shellEnvPath];
+    clearShellEnvCache();
 
-    const fresh = requireShellEnv(shellEnvPath);
-
-    const pathValue: string = fresh.getLoginShellPath();
+    const pathValue = getLoginShellPath();
     expect(pathValue).not.toMatch(/\x1b/);
-    expect(pathValue.split(":").every((part: string) => part.startsWith("/"))).toBe(true);
+    expect(pathValue.split(":").every((part) => part.startsWith("/"))).toBe(true);
 
-    const npmPath: string = fresh.resolveCommand("npm");
+    const npmPath = resolveCommand("npm");
     expect(npmPath).not.toMatch(/\x1b/);
     expect(npmPath.startsWith("/")).toBe(true);
     expect(npmPath.endsWith("npm")).toBe(true);

@@ -84,7 +84,7 @@ export default function DiagnosticsView({
         <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.2fr", gap: "16px" }}>
 
-            <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "130px", background: "rgba(22, 27, 34, 0.4)" }}>
+            <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "130px", background: "var(--surface-panel)" }}>
               <div>
                 <div style={{ fontSize: "10px", color: "var(--color-fg-muted)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>Node.js Runtime</div>
                 <div style={{ fontSize: "24px", fontWeight: "700", marginTop: "8px", fontFamily: "var(--font-mono)" }}>{diagData.nodeVersion}</div>
@@ -98,7 +98,7 @@ export default function DiagnosticsView({
               </div>
             </div>
 
-            <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "130px", background: "rgba(22, 27, 34, 0.4)" }}>
+            <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", justifyContent: "space-between", minHeight: "130px", background: "var(--surface-panel)" }}>
               <div>
                 <div style={{ fontSize: "10px", color: "var(--color-fg-muted)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>npm Package Manager</div>
                 <div style={{ fontSize: "24px", fontWeight: "700", marginTop: "8px", fontFamily: "var(--font-mono)" }}>
@@ -140,7 +140,7 @@ export default function DiagnosticsView({
                 flexDirection: "column",
                 justifyContent: "space-between",
                 minHeight: "130px",
-                background: "rgba(22, 27, 34, 0.4)",
+                background: "var(--surface-panel)",
                 textAlign: "left",
                 cursor: "pointer",
                 width: "100%",
@@ -244,7 +244,7 @@ export default function DiagnosticsView({
               </div>
 
               <div style={{
-                backgroundColor: "#05080c",
+                backgroundColor: "var(--surface-terminal)",
                 padding: "20px",
                 display: "flex",
                 flexDirection: "column",
@@ -334,7 +334,7 @@ export default function DiagnosticsView({
             </div>
           </div>
 
-          <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "12px", background: "rgba(22, 27, 34, 0.2)", border: "1px solid var(--color-border-default)" }}>
+          <div className="card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "12px", background: "var(--surface-panel)", border: "1px solid var(--color-border-default)" }}>
             <div style={{ fontSize: "11px", color: "var(--color-fg-muted)", fontWeight: "700", textTransform: "uppercase", letterSpacing: "0.5px" }}>Project Specifications</div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "16px" }}>
               <div>

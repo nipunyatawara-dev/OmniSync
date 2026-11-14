@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/navigation";
 import GlobalSettingsView from "@/components/GlobalSettingsView";
 import WorkspaceGitSettingsView from "@/components/WorkspaceGitSettingsView";
 import WorkspaceSettingsView from "@/components/WorkspaceSettingsView";
 import { useGlobalSettings } from "@/hooks/useGlobalSettings";
+import Icon from "@/components/ui/Icon";
 import { UserProfile } from "@/lib/profiles";
 import { displayWorkspaceName } from "@/lib/workspacePathJoin";
 
@@ -144,9 +145,7 @@ export default function SettingsPageView({
               onClick={handleBack}
               style={{ display: "flex", alignItems: "center", gap: "4px" }}
             >
-              <span className="material-symbols-outlined" style={{ fontSize: "16px" }}>
-                arrow_back
-              </span>
+              <Icon name="arrow_back" size={16} />
               Back
             </button>
             <div>

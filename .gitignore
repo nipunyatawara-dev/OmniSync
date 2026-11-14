@@ -20,6 +20,8 @@
 # production / packaging
 /build
 /dist
+/src-tauri/target/
+/src-tauri/gen/schemas/
 release/
 *.dmg
 *.blockmap

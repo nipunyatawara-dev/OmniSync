@@ -1,0 +1,37 @@
+[package]
+name = "omnisync"
+version = "0.2.2"
+description = "Desktop workspace launcher and Git sync control center"
+authors = ["OmniSync"]
+edition = "2021"
+
+[lib]
+name = "omnisync_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-shell = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+git2 = { version = "0.20", default-features = false }
+notify = "6"
+portable-pty = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls", "stream"] }
+scrypt = "0.11"
+aes = "0.8"
+aes-gcm = "0.10"
+cbc = { version = "0.1", features = ["std"] }
+rand = "0.8"
+hex = "0.4"
+url = "2"
+dirs = "5"
+which = "6"
+open = "5"
+walkdir = "2"

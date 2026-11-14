@@ -5,6 +5,7 @@ import CodeViewer from "@/components/CodeViewer";
 import DiffViewer from "@/components/DiffViewer";
 import Loader from "@/components/Loader";
 import Tooltip from "@/components/Tooltip";
+import Icon from "@/components/ui/Icon";
 import type { UserProfile } from "@/lib/profiles";
 import { RunnerStatus } from "@/lib/runner";
 
@@ -155,7 +156,7 @@ export default function WorkspaceView({
                         height: "26px"
                       }}
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: "11px" }}>open_in_new</span>
+                      <Icon name="open_in_new" size={11} />
                       Launch Browser
                     </button>
                   </Tooltip>
@@ -179,7 +180,7 @@ export default function WorkspaceView({
                         height: "26px"
                       }}
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: "11px" }}>devices</span>
+                      <Icon name="devices" size={11} />
                       Launch Electron App
                     </button>
                   </Tooltip>
@@ -203,7 +204,7 @@ export default function WorkspaceView({
                         height: "26px"
                       }}
                     >
-                      <span className="material-symbols-outlined" style={{ fontSize: "11px" }}>terminal</span>
+                      <Icon name="terminal" size={11} />
                       Open Xcode
                     </button>
                   </Tooltip>
@@ -246,7 +247,7 @@ export default function WorkspaceView({
                   cursor: "pointer",
                 }}
               >
-                <span className="material-symbols-outlined" style={{ fontSize: "14px" }}>code</span>
+                <Icon name="code" size={14} />
                 Open in
               </button>
             </Tooltip>

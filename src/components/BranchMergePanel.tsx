@@ -38,7 +38,6 @@ export default function BranchMergePanel({
     setPreviewClean(null);
     setPreviewConflicts([]);
     setCheckedPair(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only re-sync when branches/current change
   }, [branches, currentBranch]);
 
   useEffect(() => {
@@ -142,7 +141,7 @@ export default function BranchMergePanel({
         display: "flex",
         flexDirection: "column",
         gap: "12px",
-        background: "rgba(22, 27, 34, 0.35)",
+        background: "var(--surface-panel)",
       }}
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: "10px", alignItems: "flex-end" }}>

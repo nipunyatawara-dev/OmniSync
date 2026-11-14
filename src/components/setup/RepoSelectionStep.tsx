@@ -3,6 +3,7 @@
 import { RefObject } from "react";
 import RepoVisibilityIcon from "@/components/RepoVisibilityIcon";
 import Loader from "@/components/Loader";
+import Icon from "@/components/ui/Icon";
 import type { DiagnosticScanResult, UIRepository } from "@/components/setup/types";
 
 interface RepoSelectionStepProps {
@@ -163,9 +164,7 @@ export default function RepoSelectionStep({
                         </span>
                       );
                     })()}
-                    <span className="material-symbols-outlined text-on-surface-variant text-[18px] mr-xs shrink-0">
-                      keyboard_arrow_down
-                    </span>
+                    <Icon name="keyboard_arrow_down" size={18} className="text-on-surface-variant mr-xs shrink-0" />
                   </button>
 
                   {isRepoDropdownOpen && (
@@ -199,9 +198,7 @@ export default function RepoSelectionStep({
                                 <span className="truncate">{repo.fullName}</span>
                               </span>
                               {isSelected && (
-                                <span className="material-symbols-outlined text-[16px] text-accent-fg shrink-0">
-                                  check
-                                </span>
+                                <Icon name="check" size={16} className="text-accent-fg shrink-0" />
                               )}
                             </button>
                           );

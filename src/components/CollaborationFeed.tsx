@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import type { RepoCommit } from "@/types/dashboard";
+import CommitInspector from "@/components/CommitInspector";
 
 interface CollaborationFeedProps {
   commits: RepoCommit[];
@@ -82,6 +84,8 @@ export default function CollaborationFeed({
   sessionEmail,
   sessionLogin,
 }: CollaborationFeedProps) {
+  const [selectedCommitHash, setSelectedCommitHash] = useState<string | null>(null);
+
   // git log returns newest first - keep that order (latest at top)
   if (isLoading && commits.length === 0) {
     return (
@@ -119,6 +123,7 @@ export default function CollaborationFeed({
           sessionEmail,
           sessionLogin
         );
+        const isSelected = selectedCommitHash === commit.hash;
         return (
           <div
             key={commit.hash}
@@ -126,7 +131,7 @@ export default function CollaborationFeed({
               display: "flex",
               gap: "12px",
               alignItems: "flex-start",
-              maxWidth: "720px",
+              maxWidth: "820px",
             }}
           >
             <AuthorAvatar url={avatarUrl} author={commit.author} />
@@ -158,12 +163,22 @@ export default function CollaborationFeed({
                   </span>
                 )}
               </div>
-              <div
+              <button
+                type="button"
+                onClick={() =>
+                  setSelectedCommitHash((prev) => (prev === commit.hash ? null : commit.hash))
+                }
+                aria-expanded={isSelected}
                 style={{
-                  backgroundColor: "var(--color-bg-subtle)",
-                  border: "1px solid var(--color-border-default)",
+                  width: "100%",
+                  textAlign: "left",
+                  cursor: "pointer",
+                  color: "var(--color-fg-default)",
+                  backgroundColor: isSelected ? "var(--surface-elevated)" : "var(--surface-panel)",
+                  border: `1px solid ${isSelected ? "var(--color-accent-emphasis)" : "var(--color-border-default)"}`,
                   borderRadius: "12px 12px 12px 4px",
                   padding: "10px 14px",
+                  transition: "border-color 0.12s ease, background-color 0.12s ease",
                 }}
               >
                 <div style={{ fontSize: "13px", lineHeight: 1.45, wordBreak: "break-word" }}>
@@ -203,8 +218,23 @@ export default function CollaborationFeed({
                       {b}
                     </span>
                   ))}
+                  <span
+                    style={{
+                      marginLeft: "auto",
+                      fontSize: "10px",
+                      color: isSelected ? "var(--color-accent-fg)" : "var(--color-fg-muted)",
+                    }}
+                  >
+                    {isSelected ? "Hide files" : "Inspect changes"}
+                  </span>
                 </div>
-              </div>
+              </button>
+              {isSelected && (
+                <CommitInspector
+                  commitHash={commit.hash}
+                  onClose={() => setSelectedCommitHash(null)}
+                />
+              )}
             </div>
           </div>
         );

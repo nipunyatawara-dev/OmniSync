@@ -16,6 +16,7 @@ export interface UserProfile {
   gitToken?: string; // Storing GitHub PAT (server-side only; never sent to the client)
   hasGitToken?: boolean; // Client-facing flag indicating a token is stored
   password?: string; // Local access password (stored as a one-way hash)
+  hasPassword?: boolean; // Client-facing flag indicating password protection
   workspacePath?: string; // Selected local repo workspace directory path
   workspaceType?: "automatic" | "manual";
   branchProtection?: boolean;

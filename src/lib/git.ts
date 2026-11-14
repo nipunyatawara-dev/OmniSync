@@ -28,9 +28,11 @@ export interface GitCommit {
 }
 
 export interface DiffLine {
-  type: "added" | "removed" | "normal";
+  type: "added" | "removed" | "normal" | "hunk";
   content: string;
   lineNumber?: number;
+  oldLineNumber?: number;
+  newLineNumber?: number;
 }
 
 export class GitCommandError extends Error {

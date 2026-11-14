@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { useRouter as useAppRouter } from "next/navigation";
+import { useRouter as useAppRouter } from "@/lib/navigation";
 import Loader from "@/components/Loader";
 import GitSyncView from "@/components/views/GitSyncView";
 import SettingsPageView from "@/components/SettingsPageView";
 import ProductTour from "@/components/ProductTour";
 import DashboardShell from "@/components/views/DashboardShell";
+import CommandPalette from "@/components/CommandPalette";
 import WorkspaceView from "@/components/views/WorkspaceView";
 import DiagnosticsView from "@/components/views/DiagnosticsView";
 import TimelineView from "@/components/views/TimelineView";
@@ -23,15 +24,18 @@ import { useFolderDrop } from "@/hooks/useFolderDrop";
 import { showNativeAlert, showNativeConfirm } from "@/lib/nativeDialog";
 import { displayWorkspaceName } from "@/lib/workspacePathJoin";
 import type { DashboardTab, DiagnosticDetails } from "@/types/dashboard";
-import { clearWorkspaceReady, isWorkspaceReady } from "@/lib/launchSession";
+import { clearWorkspaceReady, isSetupForced, isWorkspaceReady, markWorkspaceReady } from "@/lib/launchSession";
+import { bridge } from "@/lib/bridge";
 
 export default function DashboardPage() {
   const router = useAppRouter();
   const [activeTab, setActiveTab] = useState<DashboardTab>("workspace");
+  const [profiles, setProfiles] = useState<UserProfile[]>([]);
   const [activeProfile, setActiveProfile] = useState<UserProfile | null>(null);
   const [isLoadingProfile, setIsLoadingProfile] = useState(true);
   const [tourOpen, setTourOpen] = useState(false);
   const [showGuideTourButton, setShowGuideTourButton] = useState(true);
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
 
   const { toast, dismissToast, showNotification } = useNotifications();
 
@@ -95,6 +99,9 @@ export default function DashboardPage() {
     toggleTerminal: dashboardTerminal.toggleCollapsed,
     onOpenTour: () => setTourOpen(true),
     onLaunchTarget: runner.handleLaunchTarget,
+    onOpenIde: () => {
+      void runner.handleLaunchIde("vscode", "VS Code");
+    },
   });
 
   useEffect(() => {
@@ -159,8 +166,7 @@ export default function DashboardPage() {
 
   useEffect(() => {
     async function loadProfile() {
-      // Every app open should pick a workspace first (session flag is set after selection).
-      if (!isWorkspaceReady()) {
+      if (isSetupForced() && !isWorkspaceReady()) {
         setIsLoadingProfile(false);
         router.replace("/setup");
         return;
@@ -169,11 +175,12 @@ export default function DashboardPage() {
       try {
         const res = await fetch("/api/profiles");
         const data = await res.json();
-        if (!data.activeProfileId || data.profiles.length === 0) {
+        if (!data.activeProfileId || !Array.isArray(data.profiles) || data.profiles.length === 0) {
           clearWorkspaceReady();
           router.replace("/setup");
           return;
         }
+        setProfiles(data.profiles as UserProfile[]);
 
         if (window.electron?.updateDockMenu && Array.isArray(data.profiles)) {
           void window.electron.updateDockMenu(
@@ -187,6 +194,11 @@ export default function DashboardPage() {
           router.replace("/setup");
           return;
         }
+        if (active.hasPassword && !isWorkspaceReady()) {
+          router.replace("/setup");
+          return;
+        }
+        markWorkspaceReady();
         setActiveProfile(active);
       } catch {
         clearWorkspaceReady();
@@ -197,6 +209,35 @@ export default function DashboardPage() {
     }
     loadProfile();
   }, [router]);
+
+  useEffect(() => {
+    void bridge.platform.setWatchedWorkspace(activeProfile?.workspacePath ?? null);
+    return () => {
+      void bridge.platform.setWatchedWorkspace(null);
+    };
+  }, [activeProfile?.workspacePath]);
+
+  useEffect(() => {
+    if (!activeProfile) return;
+
+    const onFilesChanged = () => {
+      workspace.loadWorkspaceFiles();
+      workspace.setGitChangesRefreshKey((key) => key + 1);
+    };
+    const onGitChanged = () => {
+      loadGitSyncStatus();
+      loadGitBranches();
+      loadConflictFiles();
+      workspace.setGitChangesRefreshKey((key) => key + 1);
+    };
+
+    window.addEventListener("omnisync:files-changed", onFilesChanged);
+    window.addEventListener("omnisync:git-changed", onGitChanged);
+    return () => {
+      window.removeEventListener("omnisync:files-changed", onFilesChanged);
+      window.removeEventListener("omnisync:git-changed", onGitChanged);
+    };
+  }, [activeProfile?.id]);
 
   useEffect(() => {
     if (!activeProfile) return;
@@ -271,6 +312,108 @@ export default function DashboardPage() {
     workspace.setGitChangesRefreshKey((key) => key + 1);
   };
 
+  useEffect(() => {
+    const onOpenPalette = () => setCommandPaletteOpen((prev) => !prev);
+    window.addEventListener("omnisync:open-command-palette", onOpenPalette);
+    return () => window.removeEventListener("omnisync:open-command-palette", onOpenPalette);
+  }, []);
+
+  const handleSelectProfile = useCallback(
+    async (profileId: string, password?: string) => {
+      const res = await fetch("/api/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "select",
+          profileId,
+          ...(password !== undefined ? { password } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success || !data.profile) {
+        throw new Error(data.error || "Failed to switch repository");
+      }
+
+      markWorkspaceReady();
+      for (const file of [...workspace.openFiles]) {
+        workspace.handleCloseFile(file, { stopPropagation: () => {} } as React.MouseEvent);
+      }
+      setSelectedConflictFile(null);
+      setActiveProfile(data.profile as UserProfile);
+      setProfiles((prev) =>
+        prev.some((p) => p.id === data.profile.id)
+          ? prev.map((p) => (p.id === data.profile.id ? (data.profile as UserProfile) : p))
+          : [...prev, data.profile as UserProfile]
+      );
+      showNotification(
+        `Switched workspace to ${displayWorkspaceName(data.profile.name, data.profile.workspacePath)}`,
+        "success",
+        2500
+      );
+    },
+    [setSelectedConflictFile, showNotification, workspace]
+  );
+
+  const handleSwitchBranch = useCallback(
+    async (branch: string) => {
+      const res = await fetch("/api/workspace/git", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "switch-branch", branch }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to switch branch");
+      }
+      const nextBranch = data.current || data.branch || branch;
+      setCurrentBranch(nextBranch);
+      await Promise.all([loadGitSyncStatus(), loadGitBranches(), loadConflictFiles()]);
+      workspace.loadWorkspaceFiles();
+      timeline.loadAllCommits();
+      workspace.setGitChangesRefreshKey((k) => k + 1);
+      showNotification(`Switched to branch ${nextBranch}`, "success", 2500);
+    },
+    [
+      loadConflictFiles,
+      loadGitBranches,
+      loadGitSyncStatus,
+      setCurrentBranch,
+      showNotification,
+      timeline,
+      workspace,
+    ]
+  );
+
+  const handleCreateBranch = useCallback(
+    async (name: string) => {
+      const res = await fetch("/api/workspace/git", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create-branch", name }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to create branch");
+      }
+      const nextBranch = data.current || data.branch || name;
+      setCurrentBranch(nextBranch);
+      await Promise.all([loadGitSyncStatus(), loadGitBranches(), loadConflictFiles()]);
+      workspace.loadWorkspaceFiles();
+      timeline.loadAllCommits();
+      workspace.setGitChangesRefreshKey((k) => k + 1);
+      showNotification(`Created branch ${nextBranch}`, "success", 2500);
+    },
+    [
+      loadConflictFiles,
+      loadGitBranches,
+      loadGitSyncStatus,
+      setCurrentBranch,
+      showNotification,
+      timeline,
+      workspace,
+    ]
+  );
+
   const handleDismissTourButton = () => {
     setShowGuideTourButton(false);
     if (typeof window !== "undefined") {
@@ -318,7 +461,12 @@ export default function DashboardPage() {
         </div>
       )}
       <DashboardShell
+        profiles={profiles}
         activeProfile={activeProfile}
+        branches={branches}
+        currentBranch={currentBranch}
+        syncStatus={syncStatus}
+        isGitSyncing={isGitSyncing}
         branchProtected={branchProtected}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -334,6 +482,11 @@ export default function DashboardPage() {
           clearWorkspaceReady();
           router.push("/setup");
         }}
+        onSelectProfile={handleSelectProfile}
+        onSwitchBranch={handleSwitchBranch}
+        onCreateBranch={handleCreateBranch}
+        onGitSync={(action) => handleGitSync(action, () => refreshAfterGitSync(action))}
+        onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         terminal={dashboardTerminal}
         footer={
           <ProductTour
@@ -494,6 +647,27 @@ export default function DashboardPage() {
           </div>
         )}
       </DashboardShell>
+
+      <CommandPalette
+        isOpen={commandPaletteOpen}
+        onClose={() => setCommandPaletteOpen(false)}
+        branches={branches}
+        currentBranch={currentBranch}
+        fileTree={workspace.fileTree}
+        onSwitchTab={setActiveTab}
+        onGitSync={(action) => handleGitSync(action, () => refreshAfterGitSync(action))}
+        onSwitchBranch={handleSwitchBranch}
+        onToggleTerminal={dashboardTerminal.toggleCollapsed}
+        onToggleRunner={runner.handleToggleRunner}
+        onOpenIde={() => {
+          void runner.handleLaunchIde("vscode", "VS Code");
+        }}
+        onOpenFile={(filePath) => workspace.handleSelectFile(filePath)}
+        onSwitchWorkspaceSetup={() => {
+          clearWorkspaceReady();
+          router.push("/setup");
+        }}
+      />
     </div>
   );
 }

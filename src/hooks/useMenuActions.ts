@@ -17,6 +17,7 @@ interface MenuActionHandlers {
   toggleTerminal?: () => void;
   onOpenTour?: () => void;
   onLaunchTarget?: (target: string) => void;
+  onOpenIde?: () => void;
 }
 
 export function useMenuActions({
@@ -32,6 +33,7 @@ export function useMenuActions({
   toggleTerminal,
   onOpenTour,
   onLaunchTarget,
+  onOpenIde,
 }: MenuActionHandlers) {
   useEffect(() => {
     // 1. Electron IPC Menu Action Listener
@@ -49,9 +51,17 @@ export function useMenuActions({
               });
             }
             break;
+          case "open-settings":
           case "navigate-settings":
           case "tab-settings":
+          case "nav:settings":
             setActiveTab("settings");
+            break;
+          case "command-palette":
+            window.dispatchEvent(new CustomEvent("omnisync:open-command-palette"));
+            break;
+          case "git:branch":
+            window.dispatchEvent(new CustomEvent("omnisync:open-branch-switcher"));
             break;
           case "new-workspace":
             if (onNewWorkspace) onNewWorkspace();
@@ -71,15 +81,19 @@ export function useMenuActions({
             }
             break;
           case "tab-workspace":
+          case "nav:dashboard":
+          case "nav:files":
             setActiveTab("workspace");
             break;
           case "tab-git":
             setActiveTab("git");
             break;
           case "tab-diagnostics":
+          case "nav:diagnostics":
             setActiveTab("diagnostics");
             break;
           case "tab-timeline":
+          case "nav:history":
             setActiveTab("timeline");
             break;
           case "toggle-runner":
@@ -88,16 +102,21 @@ export function useMenuActions({
           case "launch-browser":
             onLaunchTarget?.("browser");
             break;
-          case "git-sync":
-            onGitSync?.("fetch");
+          case "open-ide":
+            if (onOpenIde) onOpenIde();
+            else onLaunchTarget?.("ide");
             break;
+          case "git-sync":
           case "git-fetch":
+          case "git:fetch":
             onGitSync?.("fetch");
             break;
           case "git-pull":
+          case "git:pull":
             onGitSync?.("pull");
             break;
           case "git-push":
+          case "git:push":
             onGitSync?.("push");
             break;
           case "toggle-terminal":
@@ -130,12 +149,34 @@ export function useMenuActions({
     toggleTerminal,
     onOpenTour,
     onLaunchTarget,
+    onOpenIde,
   ]);
 
   // 2. Global Keyboard Shortcuts Fallback for In-Browser or Direct Keydown
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const isCmdOrCtrl = event.metaKey || event.ctrlKey;
+
+      // Cmd/Ctrl+K -> Command Palette
+      if (isCmdOrCtrl && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("omnisync:open-command-palette"));
+        return;
+      }
+
+      // Cmd/Ctrl+O -> Switch Repository popover
+      if (isCmdOrCtrl && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "o") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("omnisync:open-repo-switcher"));
+        return;
+      }
+
+      // Cmd/Ctrl+B -> Switch Branch popover
+      if (isCmdOrCtrl && !event.shiftKey && !event.altKey && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent("omnisync:open-branch-switcher"));
+        return;
+      }
 
       // Cmd+, -> Settings
       if (isCmdOrCtrl && event.key === ",") {

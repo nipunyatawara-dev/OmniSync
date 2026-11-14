@@ -137,7 +137,7 @@ body.electron-mac .app-container {
   backdrop-filter: blur(24px) saturate(180%);
 }
 
-body.electron-mac[data-theme="light"] .app-container {
+html[data-theme="light"] body.electron-mac .app-container {
   background-color: rgba(255, 255, 255, 0.92);
   backdrop-filter: blur(24px) saturate(180%);
 }
@@ -147,7 +147,7 @@ body.electron-mac .header {
   backdrop-filter: blur(20px);
 }
 
-body.electron-mac[data-theme="light"] .header {
+html[data-theme="light"] body.electron-mac .header {
   background-color: rgba(246, 248, 250, 0.85);
   backdrop-filter: blur(20px);
 }
@@ -157,7 +157,7 @@ body.electron-mac .setup-header {
   backdrop-filter: blur(20px);
 }
 
-body.electron-mac[data-theme="light"] .setup-header {
+html[data-theme="light"] body.electron-mac .setup-header {
   background-color: rgba(246, 248, 250, 0.85);
   backdrop-filter: blur(20px);
 }
@@ -167,7 +167,7 @@ body.electron-mac .sidebar {
   backdrop-filter: blur(20px);
 }
 
-body.electron-mac[data-theme="light"] .sidebar {
+html[data-theme="light"] body.electron-mac .sidebar {
   background-color: rgba(246, 248, 250, 0.75);
   backdrop-filter: blur(20px);
 }
